@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { PASSWORD, USERS, seed } from './seed.mjs';
 
@@ -19,6 +20,7 @@ const IMAGE = 'ghcr.io/matrix-construct/tuwunel:v2.1.0';
 const PORT_BASE = 11100;
 const PORT_COUNT = 900;
 const IDLE_MS = 30 * 60 * 1000;
+const HOMESERVER_PATHS = ['/_matrix', '/.well-known/matrix'];
 
 const devDir = path.dirname(fileURLToPath(import.meta.url));
 const root = realpathSync(path.dirname(devDir));
@@ -42,10 +44,62 @@ function requestOrigin(req) {
   return `${proto.split(',')[0]}://${host.split(',')[0]}`;
 }
 
+const toBuffer = (chunk, encoding) =>
+  typeof chunk === 'string' ? Buffer.from(chunk, encoding) : Buffer.from(chunk);
+
+// Gzips the app's responses, which Vite's dev server sends uncompressed. Each
+// response is buffered and compressed whole.
+function gzipResponses(req, res, next) {
+  const homeserverRequest = HOMESERVER_PATHS.some((p) => req.url.startsWith(p));
+  if (homeserverRequest || !/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+    next();
+    return;
+  }
+  const chunks = [];
+  const { end, writeHead } = res;
+  res.writeHead = (statusCode, ...args) => {
+    const headers = args.find((arg) => typeof arg === 'object');
+    if (Array.isArray(headers)) {
+      throw new Error(`Failed to gzip ${req.url}: unsupported writeHead headers array`);
+    }
+    res.statusCode = statusCode;
+    for (const [name, value] of Object.entries(headers ?? {})) res.setHeader(name, value);
+    return res;
+  };
+  res.write = (chunk, encoding, callback) => {
+    chunks.push(toBuffer(chunk, typeof encoding === 'string' ? encoding : undefined));
+    (typeof encoding === 'function' ? encoding : callback)?.();
+    return true;
+  };
+  res.end = (chunk, encoding, callback) => {
+    if (typeof chunk === 'function') [chunk, callback] = [undefined, chunk];
+    if (typeof encoding === 'function') [encoding, callback] = [undefined, encoding];
+    if (chunk) chunks.push(toBuffer(chunk, encoding));
+    let body = Buffer.concat(chunks);
+    const type = String(res.getHeader('Content-Type') ?? '');
+    const compressible = /^text\/|javascript|json|wasm|svg/.test(type);
+    if (
+      res.statusCode === 200 &&
+      compressible &&
+      body.length > 1024 &&
+      !res.getHeader('Content-Encoding')
+    ) {
+      body = gzipSync(body, { level: 1 });
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', body.length);
+      res.setHeader('Vary', 'Accept-Encoding');
+    }
+    res.writeHead = writeHead;
+    return end.call(res, body, callback);
+  };
+  next();
+}
+
 let lastActive = Date.now();
 const devPlugin = {
   name: 'cinny-dev',
   configureServer(server) {
+    server.middlewares.use(gzipResponses);
     server.middlewares.use((req, res, next) => {
       if (!req.url.startsWith('/_matrix/client/v3/sync')) lastActive = Date.now();
       if (req.url.split('?')[0] !== '/config.json') {
@@ -70,10 +124,9 @@ const server = await createServer({
     port,
     strictPort: true,
     host: '127.0.0.1',
-    proxy: {
-      '/_matrix': { target: { socketPath } },
-      '/.well-known/matrix': { target: { socketPath } },
-    },
+    // Transforms the app's module graph at startup so the first page load doesn't wait on it.
+    warmup: { clientFiles: ['./src/index.tsx'] },
+    proxy: Object.fromEntries(HOMESERVER_PATHS.map((p) => [p, { target: { socketPath } }])),
   },
   plugins: [devPlugin],
 });
