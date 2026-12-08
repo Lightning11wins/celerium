@@ -77,15 +77,18 @@ async function launchDetached() {
   return 0;
 }
 
-// Stops this checkout's running server, found by its homeserver container's owner label.
+// Stops this checkout's server if one is running, found by its homeserver container's owner label.
 async function stopRunningServer() {
-  let pid;
-  try {
-    pid = podman('inspect', '--format', '{{index .Config.Labels "fleet.dev.owner-pid"}}', container);
-  } catch {
-    console.error(`Failed to stop dev server: no container ${container} is running.`);
-    return 1;
+  if (podman('ps', '-a', '-q', '--filter', `name=^${container}$`) === '') {
+    console.log('No dev server is running.');
+    return 0;
   }
+  const pid = podman(
+    'inspect',
+    '--format',
+    '{{index .Config.Labels "fleet.dev.owner-pid"}}',
+    container
+  );
   let owned;
   try {
     owned = realpathSync(`/proc/${pid}/cwd`) === root;
