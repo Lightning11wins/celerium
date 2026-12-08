@@ -243,7 +243,8 @@ export class Timeline implements TimelineView, Disposable {
 
       this.pickThreads(messageEvents);
 
-      this.batchManager.handleBackwardPagination(id, messageEvents, prevToken);
+      // Chronological, so events sharing a timestamp keep their order.
+      this.batchManager.handleBackwardPagination(id, [...messageEvents].reverse(), prevToken);
     } finally {
       this.paginatingBackward = false;
     }
@@ -315,7 +316,7 @@ export class Timeline implements TimelineView, Disposable {
       );
     }
 
-    const events = [...(before ?? []), event, ...(after ?? [])];
+    const events = [...(before ?? []).reverse(), event, ...(after ?? [])];
     const messageEvents: MessageEventWithoutRoomId[] = this.utils.filterSupportedEvents(
       this.relations.pickAndFilter(events)
     );
