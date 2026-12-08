@@ -719,6 +719,7 @@ function DateAndTime() {
 function RoomList() {
   const [roomListShowAvatar, setRoomListShowAvatar] = useSetting('roomListShowAvatar');
   const [roomListByActivity, setRoomListByActivity] = useSetting('roomListByActivity');
+  const [homeShowAllRooms, setHomeShowAllRooms] = useSetting('homeShowAllRooms');
 
   return (
     <Box direction="Column" gap="100">
@@ -736,6 +737,15 @@ function RoomList() {
           title="Sort by Activity"
           after={
             <Switch variant="Primary" value={roomListByActivity} onChange={setRoomListByActivity} />
+          }
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Show All Rooms in Home"
+          description="Include rooms from spaces and direct messages."
+          after={
+            <Switch variant="Primary" value={homeShowAllRooms} onChange={setHomeShowAllRooms} />
           }
         />
       </SequenceCard>

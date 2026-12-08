@@ -39,6 +39,7 @@ export interface Settings {
   hideActivity: boolean;
   roomListShowAvatar: boolean;
   roomListByActivity: boolean;
+  homeShowAllRooms: boolean;
 
   isPeopleDrawer: boolean;
   memberSortFilterIndex: number;
@@ -75,6 +76,7 @@ const defaultSettings: Settings = {
   hideActivity: false,
   roomListShowAvatar: false,
   roomListByActivity: false,
+  homeShowAllRooms: false,
 
   isPeopleDrawer: true,
   memberSortFilterIndex: 0,

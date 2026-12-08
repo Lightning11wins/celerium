@@ -25,7 +25,7 @@ import {
   toRem,
 } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useAtom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import FocusTrap from 'focus-trap-react';
 import { activityTsScope, factoryRoomIdByActivity, factoryRoomIdByAtoZ } from '../../../utils/sort';
 import {
@@ -83,6 +83,7 @@ import { unreadRoomsAtom } from '../../../state/room/roomToUnread';
 import { useRoomsUnread } from '../../../state/hooks/unread';
 import { useRoomsLatestEvent } from '../../../hooks/useRoomsLatestEvent';
 import { useMarkMultipleRoomsAsRead } from '../../../hooks/useMarkAsRead';
+import { mDirectAtom } from '../../../state/mDirectList';
 
 type HomeMenuProps = {
   requestClose: () => void;
@@ -221,6 +222,7 @@ export function Home() {
   useNavToActivePathMapper('home');
   const scrollRef = useRef<HTMLDivElement>(null);
   const rooms = useHomeRooms();
+  const mDirects = useAtomValue(mDirectAtom);
   const [sortByActivity] = useSetting('roomListByActivity');
   const [showAvatar] = useSetting('roomListShowAvatar');
 
@@ -398,7 +400,7 @@ export function Home() {
                         roomId={roomId}
                         roomName={getRoomName(roomId) ?? 'Unknown'}
                         avatarUrl={getRoomAvatar(roomId)}
-                        showAvatar={showAvatar}
+                        showAvatar={showAvatar || mDirects.has(roomId)}
                         selected={selected}
                         joinRule={roomToJoinRule.get(roomId)}
                         linkPath={getHomeRoomPath(ct.roomToAlias.read.get(roomId) ?? roomId)}
