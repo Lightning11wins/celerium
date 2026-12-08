@@ -11,13 +11,16 @@ import { useAtomValue } from 'jotai';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
-import { useOrphanRooms } from '../../../state/hooks/roomList';
+import { useNonSpaceRooms, useOrphanRooms } from '../../../state/hooks/roomList';
 import { useClient } from '../../../hooks/useClient';
+import { useSetting } from '../../../state/hooks/settings';
 
 export const useHomeRooms = () => {
   const ct = useClient();
   const mDirects = useAtomValue(mDirectAtom);
   const roomToParents = useAtomValue(roomToParentsAtom);
-  const rooms = useOrphanRooms(ct, allRoomsAtom, mDirects, roomToParents);
-  return rooms;
+  const [showAllRooms] = useSetting('homeShowAllRooms');
+  const orphanRooms = useOrphanRooms(ct, allRoomsAtom, mDirects, roomToParents);
+  const nonSpaceRooms = useNonSpaceRooms(ct, allRoomsAtom);
+  return showAllRooms ? nonSpaceRooms : orphanRooms;
 };

@@ -193,6 +193,16 @@ export const useRooms = (ct: ClientContext, roomsAtom: RoomsAtom, mDirects: Set<
   return useSelectedRooms(roomsAtom, selector);
 };
 
+export const useNonSpaceRooms = (ct: ClientContext, roomsAtom: RoomsAtom) => {
+  const spaceRooms = useObservableValue(ct.spaceRooms);
+
+  const selector: RoomSelector = useCallback(
+    (roomId: string) => !spaceRooms.has(roomId),
+    [spaceRooms]
+  );
+  return useSelectedRooms(roomsAtom, selector);
+};
+
 export const useOrphanRooms = (
   ct: ClientContext,
   roomsAtom: RoomsAtom,
