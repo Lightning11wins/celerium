@@ -1,5 +1,5 @@
 // Serves a bundled development build of this checkout with a private, seeded
-// test homeserver. Usage: node dev/serve.mjs
+// test homeserver. Usage: node dev/serve.mjs [stop]
 //
 // The build lives in dev/build/ and rebuilds on each source change; reload the
 // page after Vite logs "built in". Bundling keeps page loads to a few dozen
@@ -10,12 +10,15 @@
 // Matrix paths to the homeserver's Unix socket, so the app and homeserver share
 // one origin. Homeserver data lives in dev/state/; delete it to start over.
 //
-// Stops itself (and the homeserver) after 30 minutes without app requests.
+// The server runs detached, logging to dev/state/serve.log; this command
+// returns once it is ready. `stop` stops it. It also stops itself (and the
+// homeserver) after 30 minutes without app requests.
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -39,6 +42,7 @@ const stateDir = path.join(devDir, 'state');
 const socketPath = path.join(stateDir, 'tuwunel.sock');
 const seededMarker = path.join(stateDir, 'seeded');
 const outDir = path.join(devDir, 'build');
+const logPath = path.join(stateDir, 'serve.log');
 
 // dev-container-gc treats the container as live while this process's cwd is root.
 process.chdir(root);
@@ -48,6 +52,67 @@ const port = PORT_BASE + (hash % PORT_COUNT);
 const container = `cinny-dev-${port}`;
 
 const podman = (...args) => execFileSync('podman', args, { encoding: 'utf8' }).trim();
+
+// Starts the server as a detached child and returns an exit code once it is ready or has failed.
+async function launchDetached() {
+  mkdirSync(stateDir, { recursive: true });
+  const log = openSync(logPath, 'w');
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+    detached: true,
+    stdio: ['ignore', log, log, 'ipc'],
+  });
+  const ready = await new Promise((resolve) => {
+    child.once('message', () => resolve(true));
+    child.once('exit', () => resolve(false));
+  });
+  if (!ready) {
+    process.stderr.write(readFileSync(logPath, 'utf8'));
+    console.error(`Failed to start dev server. Log: ${logPath}`);
+    return 1;
+  }
+  console.log(`Cinny dev: http://127.0.0.1:${port}/`);
+  console.log(`Users: ${USERS.join(', ')} (password: ${PASSWORD})`);
+  console.log(`Log: ${logPath}`);
+  console.log('Stop: node dev/serve.mjs stop');
+  return 0;
+}
+
+// Stops this checkout's running server, found by its homeserver container's owner label.
+async function stopRunningServer() {
+  let pid;
+  try {
+    pid = podman('inspect', '--format', '{{index .Config.Labels "fleet.dev.owner-pid"}}', container);
+  } catch {
+    console.error(`Failed to stop dev server: no container ${container} is running.`);
+    return 1;
+  }
+  let owned;
+  try {
+    owned = realpathSync(`/proc/${pid}/cwd`) === root;
+  } catch {
+    owned = false;
+  }
+  if (!owned) {
+    podman('rm', '-f', container);
+    console.log(`Removed container ${container}, whose server (pid ${pid}) had already exited.`);
+    return 0;
+  }
+  process.kill(Number(pid), 'SIGTERM');
+  const deadline = Date.now() + 20 * 1000;
+  while (existsSync(`/proc/${pid}`)) {
+    if (Date.now() > deadline) {
+      console.error(`Failed to stop dev server: pid ${pid} is still running after SIGTERM.`);
+      return 1;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  console.log('Stopped dev server.');
+  return 0;
+}
+
+if (process.argv[2] === 'stop') process.exit(await stopRunningServer());
+// The detached server is started with an IPC channel to report readiness.
+if (!process.send) process.exit(await launchDetached());
 
 // Origin the browser used, which may be a forwarded port rather than localhost.
 function requestOrigin(req) {
@@ -199,11 +264,14 @@ try {
 }
 
 console.log(`Cinny dev: http://127.0.0.1:${port}/`);
-console.log(`Users: ${USERS.join(', ')} (password: ${PASSWORD})`);
+// The launcher may have exited already, so a failed send is ignored.
+process.send('ready', () => {});
 
 setInterval(() => {
   if (Date.now() - lastActive > IDLE_MS) {
-    console.log('Idle for 30 minutes, stopping.');
+    console.log(
+      'Stopped after 30 minutes idle. This is expected: only restart the server if you need it or the user requests it.'
+    );
     stop(0);
   }
 }, 60 * 1000);
