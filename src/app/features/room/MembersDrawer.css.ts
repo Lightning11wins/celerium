@@ -8,11 +8,7 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import { keyframes, style } from '@vanilla-extract/css';
-import { config, toRem } from 'folds';
-
-export const MembersDrawer = style({
-  width: toRem(266),
-});
+import { config } from 'folds';
 
 export const MembersDrawerHeader = style({
   flexShrink: 0,

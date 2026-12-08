@@ -40,6 +40,9 @@ export interface Settings {
   roomListShowAvatar: boolean;
   roomListByActivity: boolean;
   homeShowAllRooms: boolean;
+  roomListWidth?: number;
+  sidePaneWidth?: number;
+  membersDrawerWidth?: number;
 
   isPeopleDrawer: boolean;
   memberSortFilterIndex: number;

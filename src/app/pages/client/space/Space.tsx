@@ -456,7 +456,7 @@ export function Space() {
     getSpaceRoomPath(spaceIdOrAlias, roomToAlias.get(roomId) ?? roomId);
 
   return (
-    <PageNav>
+    <PageNav resizable>
       <SpaceHeader spaceName={getRoomName(spaceId) ?? 'Unknown'} />
       <PageNavContent scrollRef={scrollRef}>
         <Box direction="Column" gap="300">

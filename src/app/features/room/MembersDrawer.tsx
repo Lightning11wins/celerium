@@ -39,6 +39,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import classNames from 'classnames';
 import * as css from './MembersDrawer.css';
 import { UseStateProvider } from '../../components/UseStateProvider';
+import { PaneResizeHandle, usePaneWidthStyle } from '../../components/pane-resize';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../hooks/useAsyncSearch';
 import { useDebounce } from '../../hooks/useDebounce';
 import { TypingIndicator } from '../../components/typing-indicator';
@@ -206,6 +207,7 @@ export function MembersDrawer() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollTopAnchorRef = useRef<HTMLDivElement>(null);
+  const widthStyle = usePaneWidthStyle('membersDrawerWidth');
 
   const powerLevels = usePowerLevelsContext();
   const creators = useRoomCreators(roomId);
@@ -280,10 +282,12 @@ export function MembersDrawer() {
 
   return (
     <Box
-      className={classNames(css.MembersDrawer, ContainerColor({ variant: 'Background' }))}
+      className={ContainerColor({ variant: 'Background' })}
+      style={widthStyle}
       shrink="No"
       direction="Column"
     >
+      <PaneResizeHandle setting="membersDrawerWidth" edge="left" />
       <MemberDrawerHeader memberCount={memberCount} />
       <Box className={css.MemberDrawerContentBase} grow="Yes">
         <Scroll ref={scrollRef} variant="Background" size="300" visibility="Hover" hideTrack>

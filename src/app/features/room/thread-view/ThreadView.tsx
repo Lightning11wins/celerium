@@ -8,9 +8,10 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import React, { MutableRefObject, useRef } from 'react';
-import { Box, config, Icon, IconButton, Icons, Text, Tooltip, TooltipProvider, toRem } from 'folds';
+import { Box, config, Icon, IconButton, Icons, Text, Tooltip, TooltipProvider } from 'folds';
 import { ThreadTimeline } from '../../../../client/room/ThreadTimeline';
 import { Page, PageHeader } from '../../../components/page';
+import { PaneResizeHandle, usePaneWidthStyle } from '../../../components/pane-resize';
 import { useEditor } from '../../../components/editor';
 import { RoomInput } from '../RoomInput';
 import { TimelineView } from './TimelineView';
@@ -39,6 +40,8 @@ export function ThreadView({
   requestClose,
 }: ThreadViewProps) {
   const screenSize = useScreenSizeContext();
+  const isDesktop = screenSize === ScreenSize.Desktop;
+  const widthStyle = usePaneWidthStyle('sidePaneWidth');
   const editor = useEditor();
   const threadInputRef = useRef<HTMLDivElement>(null);
   const threadViewRef = useRef<HTMLDivElement>(null);
@@ -57,11 +60,12 @@ export function ThreadView({
     <Page
       ref={threadViewRef}
       style={{
-        width: screenSize === ScreenSize.Desktop ? toRem(496) : '100%',
+        ...(isDesktop ? widthStyle : { width: '100%' }),
         flexShrink: 0,
         flexGrow: 0,
       }}
     >
+      {isDesktop && <PaneResizeHandle setting="sidePaneWidth" edge="left" />}
       <PageHeader>
         <Box grow="Yes" alignItems="Center" gap="200">
           <Box grow="Yes">

@@ -13,6 +13,7 @@ import classNames from 'classnames';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import * as css from './style.css';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import { PaneResizeHandle, usePaneWidthStyle } from '../pane-resize';
 
 type PageRootProps = {
   nav: ReactNode;
@@ -34,21 +35,31 @@ export function PageRoot({ nav, children }: PageRootProps) {
 }
 
 type ClientDrawerLayoutProps = {
+  /** Lets the user drag the width, which all resizable navs share. */
+  resizable?: boolean;
   children: ReactNode;
 };
-export function PageNav({ size, children }: ClientDrawerLayoutProps & css.PageNavVariants) {
+export function PageNav({
+  size,
+  resizable,
+  children,
+}: ClientDrawerLayoutProps & css.PageNavVariants) {
   const screenSize = useScreenSizeContext();
   const isMobile = screenSize === ScreenSize.Mobile;
+  const widthStyle = usePaneWidthStyle('roomListWidth');
+  const isResizable = resizable && !isMobile;
 
   return (
     <Box
       grow={isMobile ? 'Yes' : undefined}
       className={css.PageNav({ size })}
+      style={isResizable ? widthStyle : undefined}
       shrink={isMobile ? 'Yes' : 'No'}
     >
       <Box grow="Yes" direction="Column">
         {children}
       </Box>
+      {isResizable && <PaneResizeHandle setting="roomListWidth" edge="right" />}
     </Box>
   );
 }
