@@ -15,6 +15,8 @@
 
 `dev/worktree-setup.sh` reflinks `node_modules` from the main checkout. T3 runs it on worktree create.
 
+`dev/worktree-settle.sh` stops the worktree's dev server. T3 runs it when a thread settles.
+
 ## Live deployment
 
 `cinny.service` serves the main checkout's `dist/` on 127.0.0.1:11000 via `serve.py` (gitignored). Only the main checkout deploys.
