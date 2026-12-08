@@ -9,25 +9,29 @@ Please see LICENSE file in root of repository for full details.
 
 import React, { ReactNode } from 'react';
 import { useSetAtom } from 'jotai';
-import { Box, Text, TooltipProvider, Tooltip, Icon, Icons, IconButton, toRem } from 'folds';
+import { Box, Text, TooltipProvider, Tooltip, Icon, Icons, IconButton } from 'folds';
 import { Page, PageHeader } from '../../components/page';
+import { PaneResizeHandle, usePaneWidthStyle } from '../../components/pane-resize';
 import { callChatAtom } from '../../state/callEmbed';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 
 export function CallChatView({ children }: { children: ReactNode }) {
   const setChat = useSetAtom(callChatAtom);
   const screenSize = useScreenSizeContext();
+  const isDesktop = screenSize === ScreenSize.Desktop;
+  const widthStyle = usePaneWidthStyle('sidePaneWidth');
 
   const handleClose = () => setChat(false);
 
   return (
     <Page
       style={{
-        width: screenSize === ScreenSize.Desktop ? toRem(496) : '100%',
+        ...(isDesktop ? widthStyle : { width: '100%' }),
         flexShrink: 0,
         flexGrow: 0,
       }}
     >
+      {isDesktop && <PaneResizeHandle setting="sidePaneWidth" edge="left" />}
       <PageHeader>
         <Box grow="Yes" alignItems="Center" gap="200">
           <Box grow="Yes">
