@@ -113,7 +113,7 @@ export const initializeClient = async (session: Session): Promise<InitializeClie
 
   const getTxnId: GetTxnId = getTxnIdFunc();
 
-  const [syncObservable, sync] = createSync(requestAuthJSON);
+  const [syncObservable, sync, publishSyncError] = createSync(requestAuthJSON);
   const [syncController, onWriteComplete, onSyncToken] = createSyncController(
     syncObservable,
     sync,
@@ -208,6 +208,7 @@ export const initializeClient = async (session: Session): Promise<InitializeClie
       onWriteComplete();
     },
     onSyncToken,
+    onSyncError: publishSyncError,
     onVerificationRequest,
     onToDeviceEvents,
   });

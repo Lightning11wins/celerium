@@ -24,11 +24,12 @@ import { ClientContext } from './context';
 import { writeSync } from './syncWriter';
 import { sessionValue } from './storage/collections';
 import { syncLatestEvent } from './syncLatestEvent';
-import { SyncValue } from './sync';
+import { SyncErrorCallback, SyncValue } from './sync';
 
 export type SyncResponseManagerCallbacks = {
   onWriteComplete: () => void;
   onSyncToken: (token: string) => void;
+  onSyncError: SyncErrorCallback;
   onVerificationRequest: (verificationFlow: OutboundVerification | InboundVerification) => void;
   onToDeviceEvents: (toDeviceEvents: ProcessedToDeviceEvent[]) => void;
 };
@@ -53,31 +54,20 @@ export class SyncResponseManager implements Disposable {
     this.syncTokenObservable = syncTokenObservable;
     this.callbacks = callbacks;
 
-    this.disposer.collect(
-      this.syncTokenObservable.subscribe(this.handleSyncToken.bind(this)),
-      this.ct.sync.observable.subscribe(this.handleSync.bind(this))
-    );
+    this.disposer.collect(this.ct.sync.observable.subscribe(this.handleSync.bind(this)));
   }
-
-  private handleSyncToken = (sinceToken?: string) => {
-    if (sinceToken === undefined) return;
-    if (this.firstSync) {
-      // We will call onSyncToken explicitly
-      // after syncLatestEvent completes to prevent race
-      return;
-    }
-    this.callbacks.onSyncToken(sinceToken);
-  };
 
   private async handleSync(syncValue: SyncValue) {
     const [, response] = syncValue ?? [];
     if (!response) return;
 
-    // TODO: make it error safe or we can miss saving since token.
-    // resulting in staled sync loop
-    await this.beforeWrite(response);
-    await writeSync(this.ct, response);
-    await this.afterWrite(response.next_batch);
+    try {
+      await this.beforeWrite(response);
+      await writeSync(this.ct, response);
+      await this.afterWrite(response.next_batch);
+    } catch (err) {
+      this.callbacks.onSyncError(err instanceof Error ? err : new Error(String(err)));
+    }
   }
 
   private async beforeWrite(data: GetSyncOK) {
@@ -113,7 +103,7 @@ export class SyncResponseManager implements Disposable {
     await this.ct.machine.outgoingRequests.processAll();
 
     const currentSyncToken = this.syncTokenObservable.read;
-    this.ct.storage.sessionValue.write.put({
+    await this.ct.storage.sessionValue.write.put({
       id: sessionValue.syncToken.id,
       value: nextBatch,
     });
@@ -122,8 +112,9 @@ export class SyncResponseManager implements Disposable {
       const [err] = await to(syncLatestEvent(this.ct, currentSyncToken));
       if (err) console.error(err);
       this.firstSync = false;
-      this.callbacks.onSyncToken(nextBatch);
     }
+
+    this.callbacks.onSyncToken(nextBatch);
   }
 
   private filterEncryptedRoomResponse(join: Record<string, JoinRoom>): Array<[string, JoinRoom]> {
