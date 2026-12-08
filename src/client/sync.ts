@@ -46,6 +46,8 @@ export const createSync = (
   const syncObservable = new ObservableValue<SyncValue>(undefined, publisherKey);
 
   const sync: SyncCallback = async (since, progressCallback) => {
+    // Catch up without long-polling until a sync succeeds, so the status bar clears promptly.
+    const [, lastSync] = syncObservable.read ?? [];
     if (syncObservable.read !== undefined) {
       syncObservable.publish(publisherKey, undefined);
     }
@@ -55,7 +57,7 @@ export const createSync = (
         searchParams: {
           filter: since ? syncFilter : initialSyncFilter,
           full_state: false,
-          timeout: SYNC_TIMEOUT_MS,
+          timeout: lastSync ? SYNC_TIMEOUT_MS : 0,
           since,
         },
       }),
