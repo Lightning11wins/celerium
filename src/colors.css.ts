@@ -245,3 +245,43 @@ export const butterTheme = createTheme(color, {
     OnContainer: '#F2EED3',
   },
 });
+
+export const onyxTheme = createTheme(color, {
+  ...darkThemeData,
+  Background: {
+    Container: '#0A0C0F',
+    ContainerHover: '#16181C',
+    ContainerActive: '#1D1F24',
+    ContainerLine: '#26282D',
+    OnContainer: '#EBEEF2',
+  },
+
+  Surface: {
+    Container: '#101317',
+    ContainerHover: '#1D1F24',
+    ContainerActive: '#26282D',
+    ContainerLine: '#26282D',
+    OnContainer: '#EBEEF2',
+  },
+
+  SurfaceVariant: {
+    Container: '#1D1F24',
+    ContainerHover: '#26282D',
+    ContainerActive: '#313338',
+    ContainerLine: '#3C3F44',
+    OnContainer: '#EBEEF2',
+  },
+
+  Secondary: {
+    Main: '#EBEEF2',
+    MainHover: '#D3D6DA',
+    MainActive: '#C6C9CD',
+    MainLine: '#B9BCC0',
+    OnMain: '#101317',
+    Container: '#26282D',
+    ContainerHover: '#313338',
+    ContainerActive: '#3C3F44',
+    ContainerLine: '#4A4D52',
+    OnContainer: '#EBEEF2',
+  },
+});
