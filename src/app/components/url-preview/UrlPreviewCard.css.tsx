@@ -7,8 +7,20 @@ https://cinny.in
 Please see LICENSE file in root of repository for full details.
 */
 
+import { style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
-import { DefaultReset, color, toRem } from 'folds';
+import { DefaultReset, color, config, toRem } from 'folds';
+import { UrlPreview } from './UrlPreview.css';
+
+export const UrlPreviewHolder = style({
+  marginTop: config.space.S200,
+  position: 'relative',
+  selectors: {
+    [`&:not(:has(.${UrlPreview}))`]: {
+      display: 'none',
+    },
+  },
+});
 
 export const UrlPreviewHolderGradient = recipe({
   base: [
