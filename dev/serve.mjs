@@ -1,5 +1,9 @@
-// Runs this checkout's Vite dev server with a private, seeded test homeserver.
-// Usage: node dev/serve.mjs
+// Serves a bundled development build of this checkout with a private, seeded
+// test homeserver. Usage: node dev/serve.mjs
+//
+// The build lives in dev/build/ and rebuilds on each source change; reload the
+// page after Vite logs "built in". Bundling keeps page loads to a few dozen
+// requests, which matters when the browser is far from this machine.
 //
 // Each checkout gets a fixed port in 11100-11999, derived from its path, and
 // its own homeserver in a podman container with no network. Vite proxies
@@ -9,24 +13,32 @@
 // Stops itself (and the homeserver) after 30 minutes without app requests.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { createServer } from 'vite';
+import { build, preview } from 'vite';
 import { PASSWORD, USERS, seed } from './seed.mjs';
 
 const IMAGE = 'ghcr.io/matrix-construct/tuwunel:v2.1.0';
 const PORT_BASE = 11100;
 const PORT_COUNT = 900;
 const IDLE_MS = 30 * 60 * 1000;
-const HOMESERVER_PATHS = ['/_matrix', '/.well-known/matrix'];
 
 const devDir = path.dirname(fileURLToPath(import.meta.url));
 const root = realpathSync(path.dirname(devDir));
 const stateDir = path.join(devDir, 'state');
 const socketPath = path.join(stateDir, 'tuwunel.sock');
 const seededMarker = path.join(stateDir, 'seeded');
+const outDir = path.join(devDir, 'build');
 
 // dev-container-gc treats the container as live while this process's cwd is root.
 process.chdir(root);
@@ -44,62 +56,36 @@ function requestOrigin(req) {
   return `${proto.split(',')[0]}://${host.split(',')[0]}`;
 }
 
-const toBuffer = (chunk, encoding) =>
-  typeof chunk === 'string' ? Buffer.from(chunk, encoding) : Buffer.from(chunk);
-
-// Gzips the app's responses, which Vite's dev server sends uncompressed. Each
-// response is buffered and compressed whole.
-function gzipResponses(req, res, next) {
-  const homeserverRequest = HOMESERVER_PATHS.some((p) => req.url.startsWith(p));
-  if (homeserverRequest || !/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+// Gzipped WASM build assets, keyed by file path. Vite's preview server only
+// compresses text formats, and the crypto WASM is the app's largest download.
+const gzippedWasm = new Map();
+function serveGzippedWasm(req, res, next) {
+  const { pathname } = new URL(req.url, 'http://localhost');
+  const file = path.join(outDir, pathname);
+  const acceptsGzip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+  const wasmAsset = pathname.startsWith('/assets/') && pathname.endsWith('.wasm');
+  if (!wasmAsset || !acceptsGzip || !existsSync(file)) {
     next();
     return;
   }
-  const chunks = [];
-  const { end, writeHead } = res;
-  res.writeHead = (statusCode, ...args) => {
-    const headers = args.find((arg) => typeof arg === 'object');
-    if (Array.isArray(headers)) {
-      throw new Error(`Failed to gzip ${req.url}: unsupported writeHead headers array`);
-    }
-    res.statusCode = statusCode;
-    for (const [name, value] of Object.entries(headers ?? {})) res.setHeader(name, value);
-    return res;
-  };
-  res.write = (chunk, encoding, callback) => {
-    chunks.push(toBuffer(chunk, typeof encoding === 'string' ? encoding : undefined));
-    (typeof encoding === 'function' ? encoding : callback)?.();
-    return true;
-  };
-  res.end = (chunk, encoding, callback) => {
-    if (typeof chunk === 'function') [chunk, callback] = [undefined, chunk];
-    if (typeof encoding === 'function') [encoding, callback] = [undefined, encoding];
-    if (chunk) chunks.push(toBuffer(chunk, encoding));
-    let body = Buffer.concat(chunks);
-    const type = String(res.getHeader('Content-Type') ?? '');
-    const compressible = /^text\/|javascript|json|wasm|svg/.test(type);
-    if (
-      res.statusCode === 200 &&
-      compressible &&
-      body.length > 1024 &&
-      !res.getHeader('Content-Encoding')
-    ) {
-      body = gzipSync(body, { level: 1 });
-      res.setHeader('Content-Encoding', 'gzip');
-      res.setHeader('Content-Length', body.length);
-      res.setHeader('Vary', 'Accept-Encoding');
-    }
-    res.writeHead = writeHead;
-    return end.call(res, body, callback);
-  };
-  next();
+  const { mtimeMs } = statSync(file);
+  let entry = gzippedWasm.get(file);
+  if (entry?.mtimeMs !== mtimeMs) {
+    entry = { mtimeMs, body: gzipSync(readFileSync(file)) };
+    gzippedWasm.set(file, entry);
+  }
+  res.setHeader('Content-Type', 'application/wasm');
+  res.setHeader('Content-Encoding', 'gzip');
+  res.setHeader('Vary', 'Accept-Encoding');
+  // Asset names contain a content hash.
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.end(entry.body);
 }
 
 let lastActive = Date.now();
 const devPlugin = {
   name: 'cinny-dev',
-  configureServer(server) {
-    server.middlewares.use(gzipResponses);
+  configurePreviewServer(server) {
     server.middlewares.use((req, res, next) => {
       if (!req.url.startsWith('/_matrix/client/v3/sync')) lastActive = Date.now();
       if (req.url.split('?')[0] !== '/config.json') {
@@ -114,23 +100,41 @@ const devPlugin = {
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify(config));
     });
+    server.middlewares.use(serveGzippedWasm);
   },
 };
 
-const server = await createServer({
-  configFile: path.join(root, 'vite.config.js'),
+// Development mode keeps React's warnings in the bundle.
+process.env.NODE_ENV = 'development';
+const configFile = path.join(root, 'vite.config.js');
+const watcher = await build({
+  configFile,
   root,
-  server: {
+  mode: 'development',
+  build: { outDir, minify: false, watch: {} },
+});
+await new Promise((resolve, reject) => {
+  watcher.on('event', (event) => {
+    if (event.code === 'END') resolve();
+    if (event.code === 'ERROR') reject(event.error);
+  });
+});
+
+const server = await preview({
+  configFile,
+  root,
+  build: { outDir },
+  preview: {
     port,
     strictPort: true,
     host: '127.0.0.1',
-    // Transforms the app's module graph at startup so the first page load doesn't wait on it.
-    warmup: { clientFiles: ['./src/index.tsx'] },
-    proxy: Object.fromEntries(HOMESERVER_PATHS.map((p) => [p, { target: { socketPath } }])),
+    proxy: {
+      '/_matrix': { target: { socketPath } },
+      '/.well-known/matrix': { target: { socketPath } },
+    },
   },
   plugins: [devPlugin],
 });
-await server.listen();
 
 let stopping = false;
 async function stop(code) {
@@ -141,6 +145,7 @@ async function stop(code) {
   } catch (err) {
     console.error(`Failed to remove container ${container}: ${err.message}`);
   }
+  await watcher.close();
   await server.close();
   process.exit(code);
 }
