@@ -18,8 +18,8 @@ import React, {
 } from 'react';
 import { ReactEditor } from 'slate-react';
 import { Editor } from 'slate';
-import { Box, Scroll, config, toRem } from 'folds';
-import { MessageEventWithoutRoomId } from 'neurone/lib/api/types';
+import { Box, Chip, Scroll, Text, config, toRem } from 'folds';
+import { MessageEventWithoutRoomId, StateEventWithoutRoomId } from 'neurone/lib/api/types';
 import { useVirtualPaginator } from '../../hooks/useVirtualPaginator';
 import {
   DefaultPlaceholder,
@@ -30,7 +30,16 @@ import {
 import { getLatestEditEvent, getReplyId, getThreadId } from '../../utils/room';
 import { useSettings } from '../../state/hooks/settings';
 import { MessageLayout } from '../../state/settings';
-import { Reactions, Message, ThreadEvents } from './message';
+import {
+  Reactions,
+  Message,
+  ThreadEvents,
+  RoomChangeEvent,
+  RoomChangeNames,
+  getRoomChange,
+  getRoomChangeRun,
+  isStateEvent,
+} from './message';
 import { RoomIntro } from '../../components/room-intro';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { MessageEvent, StateEvent } from '../../../types/matrix/room';
@@ -43,7 +52,11 @@ import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useAccessiblePowerTagColors, useGetMemberPowerTag } from '../../hooks/useMemberPowerTag';
 import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
-import { usePowerLevelTags, usePowerLevelTagsState } from '../../hooks/usePowerLevelTags';
+import {
+  getPowerLevelTag,
+  usePowerLevelTags,
+  usePowerLevelTagsState,
+} from '../../hooks/usePowerLevelTags';
 import { Timeline } from '../../../client/room';
 import { useObservableValue, useObservableValueListener } from '../../hooks/useObservableValue';
 import { useClient } from '../../hooks/useClient';
@@ -120,6 +133,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     urlPreview,
     encUrlPreview,
     showHiddenEvents,
+    showRoomChanges,
     developerTools,
     hour24Clock,
     dateFormatString,
@@ -294,8 +308,80 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     [timeline]
   );
 
+  const [expandedRoomChanges, setExpandedRoomChanges] = useState<Set<string>>(new Set());
+  const roomChangeNames: RoomChangeNames = {
+    getMemberName: membersAPI.getName,
+    getPowerName: (power) => getPowerLevelTag(powerLevelTags, power).name,
+  };
+  const isRoomChange = (event: MessageEventWithoutRoomId) =>
+    isStateEvent(event) && !redacted.has(event.event_id);
+
+  const toggleRoomChanges = (runId: string) => {
+    setExpandedRoomChanges((ids) => {
+      const newIds = new Set(ids);
+      if (!newIds.delete(runId)) newIds.add(runId);
+      return newIds;
+    });
+  };
+
+  const renderRoomChange = (event: StateEventWithoutRoomId, item: number) => {
+    if (!showRoomChanges || !isRoomChange(event)) return null;
+
+    const [first, last] = getRoomChangeRun(events, item, isRoomChange);
+    const runId = events[first].event_id;
+    const expanded = expandedRoomChanges.has(runId);
+    if (item !== first && !expanded) return null;
+
+    const change = getRoomChange(event, roomChangeNames);
+    const runBody =
+      !expanded && event.type === StateEvent.RoomCreate ? (
+        <>
+          <b>{membersAPI.getName(event.sender)}</b> created and configured the room
+        </>
+      ) : (
+        change.body
+      );
+
+    return (
+      <RoomChangeEvent
+        key={event.event_id}
+        data-message-item={item}
+        data-message-id={event.event_id}
+        icon={change.icon}
+        body={
+          item === first && last > first ? (
+            <>
+              {runBody}{' '}
+              <Chip
+                onClick={() => toggleRoomChanges(runId)}
+                style={{ flexShrink: 0 }}
+                radii="Pill"
+                variant="Secondary"
+                fill="None"
+              >
+                <Text as="span" size="L400">
+                  {expanded ? 'Hide' : `Show ${last - first} more`}
+                </Text>
+              </Chip>
+            </>
+          ) : (
+            change.body
+          )
+        }
+        ts={event.origin_server_ts}
+        messageLayout={messageLayout}
+        messageSpacing={messageSpacing}
+        hour24Clock={hour24Clock}
+        dateFormatString={dateFormatString}
+        highlight={focusItem?.eventId === event.event_id && focusItem.highlight}
+      />
+    );
+  };
+
   let threadSeries: MessageEventWithoutRoomId[] = [];
   const renderMatrixEvent = (event: MessageEventWithoutRoomId, item: number, collapse: boolean) => {
+    if (isStateEvent(event)) return renderRoomChange(event, item);
+
     const reactionEvents = reactions.get(event.event_id)?.filter((r) => !redacted.has(r.event_id));
     const reactionSenderTarget =
       reactionSender?.localEvent.original.content['m.relates_to'].event_id === event.event_id;
