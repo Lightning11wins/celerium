@@ -153,15 +153,11 @@ function MessageSending({
   children,
 }: MessageSendingProps) {
   const ct = useClient();
-  const roomId = useRoom();
   const { userId } = ct.session;
   const senderState = useObservableValue(sender.state);
 
   const senderDisplayName = membersAPI.getName(userId);
   const senderAvatarMxc = membersAPI.getAvatar(userId);
-
-  const memberChange = membersAPI.getMemberChangeType(userId);
-  const isNewChange = ct.directRooms.read.has(roomId) ? false : membersAPI.isNewChange(userId);
 
   return (
     <MessageBase
@@ -182,8 +178,6 @@ function MessageSending({
               avatarUrl={senderAvatarMxc}
               onUserClick={onUserClick}
               bubbleLayout={messageLayout === MessageLayout.Bubble}
-              memberChange={memberChange}
-              isNewChange={isNewChange}
             />
           )
         }
