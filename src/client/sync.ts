@@ -27,7 +27,15 @@ export type SyncCallback = (
   progressCallback?: ProgressCallback
 ) => Promise<void>;
 
-export const createSync = (request: MatrixRequest): [ObservableValue<SyncValue>, SyncCallback] => {
+export type SyncErrorCallback = (error: SyncError) => void;
+
+const SYNC_TIMEOUT_MS = 30000;
+// Extra wait beyond the long-poll timeout before a sync request counts as hung.
+const SYNC_TIMEOUT_BUFFER_MS = 80000;
+
+export const createSync = (
+  request: MatrixRequest
+): [ObservableValue<SyncValue>, SyncCallback, SyncErrorCallback] => {
   const abortController = new AbortController();
   const abortSignal = abortController.signal;
 
@@ -47,11 +55,16 @@ export const createSync = (request: MatrixRequest): [ObservableValue<SyncValue>,
         searchParams: {
           filter: since ? syncFilter : initialSyncFilter,
           full_state: false,
-          timeout: 30000,
+          timeout: SYNC_TIMEOUT_MS,
           since,
         },
       }),
-      abortSignal
+      since
+        ? AbortSignal.any([
+            abortSignal,
+            AbortSignal.timeout(SYNC_TIMEOUT_MS + SYNC_TIMEOUT_BUFFER_MS),
+          ])
+        : abortSignal
     );
 
     let response: Response;
@@ -86,11 +99,15 @@ export const createSync = (request: MatrixRequest): [ObservableValue<SyncValue>,
     syncObservable.publish(publisherKey, [undefined, data]);
   };
 
+  const publishError: SyncErrorCallback = (error) => {
+    syncObservable.publish(publisherKey, [error, undefined]);
+  };
+
   syncObservable.onDispose(publisherKey, () => {
     abortController.abort();
   });
 
-  return [syncObservable, sync];
+  return [syncObservable, sync, publishError];
 };
 
 export type SyncProgress = {
