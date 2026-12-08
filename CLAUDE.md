@@ -4,6 +4,7 @@
 
 `node dev/serve.mjs` runs this checkout's dev server with its own seeded Matrix homeserver. Run it outside the Claude sandbox (podman and the preview browser need that), in the background. It prints the URL and test logins (`alice` and `bob`, password `cinny-dev`).
 
+- It serves a bundled development build, not Vite's dev server, so there is no hot reload. After a source change, wait for Vite to log `built in` (about 20s), then reload the page.
 - The port is fixed per checkout (11100-11999, from its path) and `strictPort`, so a busy port fails loudly. Use the printed URL; never `npm start`.
 - The homeserver runs in a podman container with no network, so nothing reaches a real Matrix server. Its data lives in `dev/state/`; stop the server and delete that folder to reseed.
 - Seed data: a space with General (several days of history, an edit, a reply, a thread, unread messages) and Encrypted, plus an Alice-Bob DM. Extend `dev/seed.mjs` when a change needs more.
