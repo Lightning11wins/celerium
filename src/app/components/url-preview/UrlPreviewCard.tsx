@@ -8,7 +8,8 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Icon, IconButton, Icons, Scroll, Spinner, Text, as, color, config } from 'folds';
+import classNames from 'classnames';
+import { Box, Icon, IconButton, Icons, Scroll, Spinner, Text, as, color } from 'folds';
 import { getPreviewUrl, GetPreviewUrlOK } from 'neurone/lib/api/matrix/client/v1/media';
 import { parseMatrixResp, printMatrixError } from 'neurone/lib/matrix-request';
 import { ObjectReader } from 'neurone/lib/utils';
@@ -28,6 +29,9 @@ import { ImageViewer } from '../image-viewer';
 import { onEnterOrSpace } from '../../utils/keyboard';
 
 const linkStyles = { color: color.Success.Main };
+
+const hasPreviewContent = (prev: GetPreviewUrlOK): boolean =>
+  ['og:title', 'og:description', 'og:image'].some((key) => ObjectReader.string(prev, key));
 
 export const UrlPreviewCard = as<'div', { url: string; ts: number }>(
   ({ url, ts, ...props }, ref) => {
@@ -121,10 +125,16 @@ export const UrlPreviewCard = as<'div', { url: string; ts: number }>(
       );
     };
 
+    if (
+      previewStatus.status === AsyncStatus.Error ||
+      (previewStatus.status === AsyncStatus.Success && !hasPreviewContent(previewStatus.data))
+    ) {
+      return null;
+    }
+
     return (
       <UrlPreview {...props} ref={ref}>
         {previewStatus.status === AsyncStatus.Success && renderContent(previewStatus.data)}
-        {previewStatus.status === AsyncStatus.Error && renderContent({})}
         {(previewStatus.status === AsyncStatus.Loading ||
           previewStatus.status === AsyncStatus.Idle) && (
           <Box grow="Yes" alignItems="Center" justifyContent="Center">
@@ -136,7 +146,7 @@ export const UrlPreviewCard = as<'div', { url: string; ts: number }>(
   }
 );
 
-export const UrlPreviewHolder = as<'div'>(({ children, ...props }, ref) => {
+export const UrlPreviewHolder = as<'div'>(({ className, children, ...props }, ref) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const backAnchorRef = useRef<HTMLDivElement>(null);
   const frontAnchorRef = useRef<HTMLDivElement>(null);
@@ -198,9 +208,9 @@ export const UrlPreviewHolder = as<'div'>(({ children, ...props }, ref) => {
   return (
     <Box
       direction="Column"
+      className={classNames(css.UrlPreviewHolder, className)}
       {...props}
       ref={ref}
-      style={{ marginTop: config.space.S200, position: 'relative' }}
     >
       <Scroll ref={scrollRef} direction="Horizontal" size="0" visibility="Hover" hideTrack>
         <Box shrink="No" alignItems="Center">
