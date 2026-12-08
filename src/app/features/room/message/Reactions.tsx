@@ -202,6 +202,10 @@ function ReactionPressed({
     }
   };
 
+  const count = redactState ? reaction.users.size - 1 : reaction.users.size;
+  // Hide a reaction our pending removal empties, until the redaction syncs back.
+  if (count === 0) return null;
+
   return (
     <TooltipProvider
       key={reaction.key}
@@ -224,7 +228,7 @@ function ReactionPressed({
           data-reaction-key={reaction.key}
           aria-pressed={!redactState}
           reaction={reaction.key}
-          count={redactState ? reaction.users.size - 1 : reaction.users.size}
+          count={count}
           removing={!!redactState}
           onClick={disabled ? undefined : handleToggleReaction}
           onContextMenu={onViewReaction}
