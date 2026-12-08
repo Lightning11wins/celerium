@@ -17,6 +17,7 @@ import { ClientEvent, MessageEventWithoutRoomId } from 'neurone/lib/api/types';
 import { MatrixRequest, parseMatrixResp, printMatrixError } from 'neurone/lib/matrix-request';
 import { MessageEvent } from '../../types/matrix/room';
 import { DecryptionManager } from '../decryption';
+import { TIMELINE_STATE_EVENT_TYPES } from '../filter';
 
 export class TimelineUtils {
   private roomId: string;
@@ -49,8 +50,10 @@ export class TimelineUtils {
   }
 
   public filterSupportedEvents(events: MessageEventWithoutRoomId[]): MessageEventWithoutRoomId[] {
-    return events.filter(
-      (event) => this.supportedEventTypes.includes(event.type) && !('state_key' in event)
+    return events.filter((event) =>
+      'state_key' in event
+        ? TIMELINE_STATE_EVENT_TYPES.includes(event.type)
+        : this.supportedEventTypes.includes(event.type)
     );
   }
 

@@ -45,7 +45,7 @@ export class RelationsProcessor implements Disposable {
 
   /**
    * Processes a list of events and extracts:
-   * - Message events (returned)
+   * - Message and state events (returned)
    * - Redaction events (added to redacted set)
    * - Reaction events (added to reactions)
    * - Edit events (added to edits)
@@ -59,9 +59,6 @@ export class RelationsProcessor implements Disposable {
     const referenceEvents: MessageEventWithoutRoomId[] = [];
 
     events?.forEach((event) => {
-      // Skip state events
-      if ('state_key' in event) return;
-
       // Handle redaction events
       if (event.type === MessageEvent.RoomRedaction) {
         const redactedEvtId = getRedactedEventId(event);

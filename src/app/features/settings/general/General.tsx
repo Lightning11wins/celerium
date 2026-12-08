@@ -933,6 +933,7 @@ function Messages() {
   const [urlPreview, setUrlPreview] = useSetting('urlPreview');
   const [encUrlPreview, setEncUrlPreview] = useSetting('encUrlPreview');
   const [showHiddenEvents, setShowHiddenEvents] = useSetting('showHiddenEvents');
+  const [showRoomChanges, setShowRoomChanges] = useSetting('showRoomChanges');
 
   return (
     <Box direction="Column" gap="100">
@@ -1000,6 +1001,13 @@ function Messages() {
           after={
             <Switch variant="Primary" value={showHiddenEvents} onChange={setShowHiddenEvents} />
           }
+        />
+      </SequenceCard>
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Show Room Changes"
+          description="Show joins, leaves, and changes to room settings in the timeline."
+          after={<Switch variant="Primary" value={showRoomChanges} onChange={setShowRoomChanges} />}
         />
       </SequenceCard>
     </Box>

@@ -88,7 +88,7 @@ export async function seed(socketPath) {
     name: 'Test Space',
     creation_content: { type: 'm.space' },
   });
-  const general = await createRoom({ name: 'General', topic: 'Seeded test history' });
+  const general = await createRoom({ name: 'General', topic: 'Test history' });
   const encrypted = await createRoom({
     name: 'Encrypted',
     initial_state: [
@@ -114,8 +114,8 @@ export async function seed(socketPath) {
     [mxid('alice')]: [dm],
   });
 
-  // General: one exchange per day for four days, ending with an edit, a reply,
-  // a thread, and messages Alice hasn't read.
+  // General: one exchange per day for four days, with room changes on day 2, ending
+  // with an edit, a reply, a thread, and messages Alice hasn't read.
   const now = Date.now();
   let ts = now - 4 * DAY;
   const tick = (ms = 60 * 1000) => {
@@ -127,6 +127,13 @@ export async function seed(socketPath) {
     await send('alice', general, text(`Good morning, day ${5 - day}`), tick());
     await send('bob', general, text('Hey Alice.'), tick());
     await send('bob', general, text('Anything new today?'), tick());
+    if (day === 3) {
+      const state = `/rooms/${encodeURIComponent(general)}/state`;
+      await as('alice', 'PUT', `${state}/m.room.topic/`, { topic: 'Seeded test history' }, tick());
+      const powerLevels = await as('alice', 'GET', `${state}/m.room.power_levels/`);
+      powerLevels.users[mxid('bob')] = 50;
+      await as('alice', 'PUT', `${state}/m.room.power_levels/`, powerLevels, tick());
+    }
   }
   ts = now - 2 * 60 * 60 * 1000;
   const typo = await send('alice', general, text('Ths has a typo'), tick());

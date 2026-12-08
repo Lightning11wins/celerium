@@ -8,7 +8,7 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import { Filter, RoomEventFilter } from 'neurone/lib/api/types';
-import { MessageEvent } from '../types/matrix/room';
+import { MessageEvent, StateEvent } from '../types/matrix/room';
 
 export const getInitialSyncFilter = (): Filter => {
   const filter: Filter = {
@@ -65,6 +65,24 @@ export const getLatestEventSyncFilter = (): Filter => {
   return filter;
 };
 
+/** State events the main room timeline shows as room changes. */
+export const TIMELINE_STATE_EVENT_TYPES: string[] = [
+  StateEvent.RoomCreate,
+  StateEvent.RoomMember,
+  StateEvent.RoomPowerLevels,
+  StateEvent.RoomName,
+  StateEvent.RoomTopic,
+  StateEvent.RoomAvatar,
+  StateEvent.RoomJoinRules,
+  StateEvent.RoomHistoryVisibility,
+  StateEvent.RoomGuestAccess,
+  StateEvent.RoomEncryption,
+  StateEvent.RoomCanonicalAlias,
+  StateEvent.RoomPinnedEvents,
+  StateEvent.RoomServerAcl,
+  StateEvent.RoomTombstone,
+];
+
 export const getMessagesFilter = (): RoomEventFilter => {
   const filter: RoomEventFilter = {
     types: [
@@ -72,6 +90,7 @@ export const getMessagesFilter = (): RoomEventFilter => {
       MessageEvent.RoomMessageEncrypted,
       MessageEvent.Sticker,
       MessageEvent.Reaction,
+      ...TIMELINE_STATE_EVENT_TYPES,
     ],
   };
 
