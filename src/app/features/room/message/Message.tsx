@@ -9,7 +9,6 @@ Please see LICENSE file in root of repository for full details.
 
 import {
   Avatar,
-  Badge,
   Box,
   Button,
   Chip,
@@ -21,7 +20,6 @@ import {
   Icons,
   Input,
   Line,
-  MainColor,
   Menu,
   MenuItem,
   Modal,
@@ -92,7 +90,7 @@ import { useClient } from '../../../hooks/useClient';
 import { useRoom } from '../../../hooks/useRoom';
 import { mxcToHttp } from '../../../../client/mxcToHttp';
 import { ReactionContent } from '../../../../types/matrix/common';
-import { MemberChangeType, RoomMembersAPI } from '../../../hooks/useRoomMembers';
+import { RoomMembersAPI } from '../../../hooks/useRoomMembers';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { usePowerLevelsContext } from '../../../hooks/usePowerLevels';
 import { useCanMessage } from '../hooks/useCanMessage';
@@ -703,142 +701,24 @@ export const MessageReportItem = as<
   );
 });
 
-type MemberChangeBadgeProps = {
-  memberChange: MemberChangeType;
-  isNewChange: boolean;
-  bubbleLayout?: boolean;
-};
-
-export function MemberChangeBadge({
-  memberChange,
-  isNewChange,
-  bubbleLayout = false,
-}: MemberChangeBadgeProps) {
-  let text: string | undefined;
-  let iconSrc: IconSrc | undefined;
-  let variant: MainColor = 'Success';
-
-  switch (memberChange) {
-    case 'kick':
-      text = 'Kicked';
-      iconSrc = Icons.ArrowLeft;
-      variant = 'Warning';
-      break;
-
-    case 'leave':
-      text = 'Left';
-      iconSrc = Icons.ArrowLeft;
-      variant = 'Secondary';
-      break;
-
-    case 'ban':
-      text = 'Banned';
-      iconSrc = Icons.NoEntry;
-      variant = 'Critical';
-      break;
-
-    case 'invite':
-      text = 'Invited';
-      iconSrc = Icons.Mail;
-      variant = 'Success';
-      break;
-
-    case 'knock':
-      text = 'Knocks';
-      iconSrc = Icons.MailPlus;
-      variant = 'Success';
-      break;
-
-    case 'join':
-      if (isNewChange) {
-        text = 'Newly Joined';
-        iconSrc = Icons.ArrowRight;
-        variant = 'Success';
-      }
-      break;
-    case 'nameChange':
-      if (isNewChange) {
-        text = 'Name Changed';
-        iconSrc = Icons.Mention;
-        variant = 'Primary';
-      }
-      break;
-    case 'avatarChange':
-      if (isNewChange) {
-        text = 'Avatar Changed';
-        iconSrc = Icons.Photo;
-        variant = 'Primary';
-      }
-      break;
-    case 'profileChange':
-      if (isNewChange) {
-        text = 'Profile Changed';
-        iconSrc = Icons.User;
-        variant = 'Primary';
-      }
-      break;
-
-    default:
-      break;
-  }
-
-  if (!text || !iconSrc) return null;
-
-  return (
-    <TooltipProvider
-      position="Top"
-      offset={4}
-      tooltip={
-        <Tooltip variant={variant}>
-          <Text size="L400">{text}</Text>
-        </Tooltip>
-      }
-    >
-      {(triggerRef) => (
-        <Badge
-          ref={triggerRef}
-          className={css.MemberChangeBadge({ bubbleLayout })}
-          size="500"
-          variant={variant}
-          fill="Soft"
-          radii="300"
-        >
-          <Icon size="50" src={iconSrc} />
-        </Badge>
-      )}
-    </TooltipProvider>
-  );
-}
-
 export function MessageAvatar({
   userId,
   displayName,
   avatarUrl,
   onUserClick,
   bubbleLayout,
-  memberChange,
-  isNewChange,
 }: {
   userId: string;
   displayName: string;
   avatarUrl?: string;
   onUserClick?: MouseEventHandler<HTMLButtonElement>;
   bubbleLayout?: boolean;
-  memberChange?: MemberChangeType;
-  isNewChange: boolean;
 }) {
   const ct = useClient();
   const useAuthentication = useMediaAuthentication();
 
   return (
     <AvatarBase className={bubbleLayout ? css.BubbleAvatarBase : undefined}>
-      {memberChange && (
-        <MemberChangeBadge
-          memberChange={memberChange}
-          isNewChange={isNewChange}
-          bubbleLayout={bubbleLayout}
-        />
-      )}
       <Avatar
         className={css.MessageAvatar}
         as="button"
@@ -1136,7 +1016,6 @@ export const Message = as<'div', MessageProps>(
     const ct = useClient();
     const senderId = event.sender;
     const canMessage = useCanMessage();
-    const roomId = useRoom();
 
     const [hover, setHover] = useState(false);
     const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -1146,8 +1025,6 @@ export const Message = as<'div', MessageProps>(
 
     const senderDisplayName = membersAPI.getName(senderId);
     const senderAvatarMxc = membersAPI.getAvatar(senderId);
-    const memberChange = membersAPI.getMemberChangeType(senderId);
-    const isNewChange = ct.directRooms.read.has(roomId) ? false : membersAPI.isNewChange(senderId);
 
     const handleContextMenu: MouseEventHandler<HTMLDivElement> = (evt) => {
       if (evt.altKey || !window.getSelection()?.isCollapsed || edit) return;
@@ -1433,8 +1310,6 @@ export const Message = as<'div', MessageProps>(
                 avatarUrl={senderAvatarMxc}
                 onUserClick={onUserClick}
                 bubbleLayout={messageLayout === MessageLayout.Bubble}
-                memberChange={memberChange}
-                isNewChange={isNewChange}
               />
             )
           }
