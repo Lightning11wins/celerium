@@ -13,7 +13,11 @@ import { MessageEventWithoutRoomId, StateEventWithoutRoomId } from 'neurone/lib/
 import { ObjectReader } from 'neurone/lib/utils';
 import { StateEvent } from '../../../../types/matrix/room';
 import { rUnsigned } from '../../../../client/reader';
-import { roomMemberContentDisplayname, roomMemberContentMembership } from '../../../utils/room';
+import {
+  getEventRun,
+  roomMemberContentDisplayname,
+  roomMemberContentMembership,
+} from '../../../utils/room';
 import { inSameDay } from '../../../utils/time';
 
 export type RoomChange = {
@@ -358,17 +362,13 @@ export const getRoomChangeRun = (
   events: MessageEventWithoutRoomId[],
   index: number,
   isRoomChange: (event: MessageEventWithoutRoomId) => boolean
-): [number, number] => {
-  const sameRun = (a: MessageEventWithoutRoomId, b: MessageEventWithoutRoomId) =>
-    isRoomChange(a) &&
-    isRoomChange(b) &&
-    a.sender === b.sender &&
-    inSameDay(a.origin_server_ts, b.origin_server_ts);
-
-  let first = index;
-  while (first > 0 && sameRun(events[first - 1], events[first])) first -= 1;
-  let last = index;
-  while (last < events.length - 1 && sameRun(events[last], events[last + 1])) last += 1;
-
-  return [first, last];
-};
+): [number, number] =>
+  getEventRun(
+    events,
+    index,
+    (a, b) =>
+      isRoomChange(a) &&
+      isRoomChange(b) &&
+      a.sender === b.sender &&
+      inSameDay(a.origin_server_ts, b.origin_server_ts)
+  );

@@ -252,6 +252,23 @@ export const relatesToThread = (content: object): boolean => {
   return rRelatesTo.relType(relatesTo) === RelationType.Thread;
 };
 
+/**
+ * Returns the indexes of the first and last event in the run containing `events[index]`,
+ * where `sameRun` says whether two adjacent events belong to one run.
+ */
+export const getEventRun = (
+  events: MessageEventWithoutRoomId[],
+  index: number,
+  sameRun: (a: MessageEventWithoutRoomId, b: MessageEventWithoutRoomId) => boolean
+): [number, number] => {
+  let first = index;
+  while (first > 0 && sameRun(events[first - 1], events[first])) first -= 1;
+  let last = index;
+  while (last < events.length - 1 && sameRun(events[last], events[last + 1])) last += 1;
+
+  return [first, last];
+};
+
 export const getThreadId = (event: MessageEventWithoutRoomId): string | undefined => {
   const { content } = event;
 
