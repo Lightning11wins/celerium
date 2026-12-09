@@ -30,9 +30,10 @@
     }
   },
   "keywords": [],
-  "author": "Lightning11wins",
+  "author": "LightSys Technology Services, Inc.",
   "contributors": [
-    "Ajay Bura"
+    "Ajay Bura",
+    "Lightning11wins"
   ],
   "license": "AGPL-3.0-only",
   "dependencies": {

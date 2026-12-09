@@ -39,7 +39,7 @@ Copyright © 2024–present Ajay Bura
 https://cinny.in  
 
 Celerium  
-Modifications copyright © 2026–present Lightning11wins  
+Modifications copyright © 2026–present LightSys Technology Services, Inc.  
 https://github.com/Lightning11wins/celerium  
 
 Celerium is a modified version of Cinny and is licensed under the GNU Affero General Public License, 
