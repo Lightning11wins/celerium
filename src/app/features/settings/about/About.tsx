@@ -13,7 +13,7 @@ import { Page, PageContent, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
-import CinnySVG from '../../../../../public/res/svg/cinny.svg';
+import CeleriumSVG from '../../../../../public/res/svg/celerium.svg';
 import { clearNavToActivePathStore } from '../../../state/navToActivePath';
 import { useClient } from '../../../hooks/useClient';
 
@@ -52,7 +52,7 @@ export function About({ requestClose }: AboutProps) {
                 <Box shrink="No">
                   <img
                     style={{ width: toRem(60), height: toRem(60) }}
-                    src={CinnySVG}
+                    src={CeleriumSVG}
                     alt="Celerium logo"
                   />
                 </Box>

@@ -13,9 +13,10 @@ import { useNavigate } from 'react-router-dom';
 import { useSetting } from '../../state/hooks/settings';
 import { roomToNotificationsAtom } from '../../state/room/roomToNotifications';
 import { notificationPermission, setFavicon, tryNotify } from '../../utils/dom';
-import LogoSVG from '../../../../public/res/svg/cinny.svg';
-import LogoUnreadSVG from '../../../../public/res/svg/cinny-unread.svg';
-import LogoHighlightSVG from '../../../../public/res/svg/cinny-highlight.svg';
+import LogoSVG from '../../../../public/res/svg/celerium.svg';
+import FaviconSVG from '../../../../public/res/svg/celerium-favicon.svg';
+import LogoUnreadSVG from '../../../../public/res/svg/celerium-unread.svg';
+import LogoHighlightSVG from '../../../../public/res/svg/celerium-highlight.svg';
 import { getRoomsTotalNotifications } from '../../state/hooks/roomNotifications';
 import { useClient } from '../../hooks/useClient';
 import { getInboxInvitesPath, getInboxNotificationsPath } from '../pathUtils';
@@ -59,7 +60,7 @@ function FaviconUpdater() {
     if (notificaitonCount.count > 0) {
       setFavicon(notificaitonCount.highlight ? LogoHighlightSVG : LogoUnreadSVG);
     } else {
-      setFavicon(LogoSVG);
+      setFavicon(FaviconSVG);
     }
   }, [notificaitonCount]);
 

@@ -10,7 +10,7 @@ Please see LICENSE file in root of repository for full details.
 import React from 'react';
 import { Box, Button, Icon, Icons, Text, config, toRem } from 'folds';
 import { Page, PageHero, PageHeroSection } from '../../components/page';
-import CinnySVG from '../../../../public/res/svg/cinny.svg';
+import CeleriumSVG from '../../../../public/res/svg/celerium.svg';
 
 export function WelcomePage() {
   return (
@@ -23,7 +23,7 @@ export function WelcomePage() {
       >
         <PageHeroSection>
           <PageHero
-            icon={<img width="70" height="70" src={CinnySVG} alt="Celerium Logo" />}
+            icon={<img width="70" height="70" src={CeleriumSVG} alt="Celerium Logo" />}
             title="Welcome to Celerium"
             subTitle={<span>Yet another matrix client. v5.0.1</span>}
           >

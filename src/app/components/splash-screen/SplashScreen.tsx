@@ -12,7 +12,7 @@ import React, { ReactNode } from 'react';
 import classNames from 'classnames';
 import * as patternsCSS from '../../styles/Patterns.css';
 import * as css from './SplashScreen.css';
-import CinnySVG from '../../../../public/res/svg/cinny.svg';
+import CeleriumSVG from '../../../../public/res/svg/celerium.svg';
 
 type SplashScreenProps = {
   footer?: ReactNode;
@@ -26,7 +26,7 @@ export function SplashScreen({ footer, children }: SplashScreenProps) {
     >
       {children || (
         <Box grow="Yes" direction="Column" alignItems="Center" justifyContent="Center" gap="400">
-          <img className={css.SplashLogo} src={CinnySVG} alt="Celerium Logo" />
+          <img className={css.SplashLogo} src={CeleriumSVG} alt="Celerium Logo" />
           <Text size="H2" align="Center">
             Celerium
           </Text>
