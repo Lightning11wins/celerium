@@ -17,7 +17,7 @@ Serve the files from `dist/` using your preferred webserver.
 * The default homeservers and explore pages are defined in [`config.json`](config.json).
 
 * You need to set up redirects to serve the assests. Example configurations;
-[netlify](netlify.toml), [nginx](contrib/nginx/cinny.domain.tld.conf),
+[netlify](netlify.toml), [nginx](contrib/nginx/celerium.domain.tld.conf),
 [caddy](contrib/caddy/caddyfile).
     * If you have trouble configuring redirects you can
     [enable hash routing](config.json#L35) — the url in the browser will have
