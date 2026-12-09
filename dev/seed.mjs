@@ -3,11 +3,11 @@
 import http from 'node:http';
 
 const SERVER = 'cinny.test';
-const AS_TOKEN = 'cinny-dev-seed';
-const REGISTRATION_TOKEN = 'cinny-dev';
+const AS_TOKEN = 'dev-seed';
+const REGISTRATION_TOKEN = 'dev';
 const DAY = 24 * 60 * 60 * 1000;
 
-export const PASSWORD = 'cinny-dev';
+export const PASSWORD = 'dev';
 export const USERS = ['alice', 'bob', 'carol'];
 
 const mxid = (name) => `@${name}:${SERVER}`;

@@ -14,7 +14,7 @@ enable = false
 
 [global.registration]
 enable = true
-token = "cinny-dev"
+token = "dev"
 displayname_suffix = ""
 grant_admin_to_first_user = false
 
@@ -26,8 +26,8 @@ capacity_modifier = 0.25
 
 # Lets dev/seed.mjs act as any local user and backdate events with `ts`.
 [global.appservice.seed]
-as_token = "cinny-dev-seed"
-hs_token = "cinny-dev-seed-hs"
+as_token = "dev-seed"
+hs_token = "dev-seed-hs"
 sender_localpart = "seed"
 
 [[global.appservice.seed.users]]

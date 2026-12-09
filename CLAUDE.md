@@ -2,7 +2,7 @@
 
 ## Checking changes by hand
 
-`node dev/serve.mjs` runs this checkout's dev server with its own seeded Matrix homeserver. Run it outside the Claude sandbox (podman and the preview browser need that), in the foreground: it starts the server detached and returns once it is ready, printing the URL and test logins (`alice`, `bob` and `carol`, password `cinny-dev`). Its output goes to `dev/state/serve.log`.
+`node dev/serve.mjs` runs this checkout's dev server with its own seeded Matrix homeserver. Run it outside the Claude sandbox (podman and the preview browser need that), in the foreground: it starts the server detached and returns once it is ready, printing the URL and test logins (`alice`, `bob` and `carol`, password `dev`). Its output goes to `dev/state/serve.log`.
 
 - It serves a bundled development build, not Vite's dev server, so there is no hot reload. After a source change, wait for Vite to log `built in` to `dev/state/serve.log` (about 20s), then reload the page.
 - The port is fixed per checkout (11100-11999, from its path) and `strictPort`, so a busy port fails loudly. Use the printed URL; never `npm start`.

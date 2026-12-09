@@ -49,7 +49,7 @@ process.chdir(root);
 
 const hash = createHash('sha256').update(root).digest().readUInt32BE(0);
 const port = PORT_BASE + (hash % PORT_COUNT);
-const container = `cinny-dev-${port}`;
+const container = `dev-${port}`;
 
 const podman = (...args) => execFileSync('podman', args, { encoding: 'utf8' }).trim();
 
@@ -152,7 +152,7 @@ function serveGzippedWasm(req, res, next) {
 
 let lastActive = Date.now();
 const devPlugin = {
-  name: 'cinny-dev',
+  name: 'dev',
   configurePreviewServer(server) {
     server.middlewares.use((req, res, next) => {
       if (!req.url.startsWith('/_matrix/client/v3/sync')) lastActive = Date.now();
