@@ -72,6 +72,7 @@ import {
   useUserClickHandler,
   useUsernameClickHandler,
 } from '../hooks/useTimeline';
+import { useReadPositions } from '../hooks/useReadPositions';
 import { rContent } from '../../../../client/reader';
 import {
   TimelineFloat,
@@ -301,6 +302,18 @@ export function TimelineView({ timeline, threadInputRef, editor, eventId }: Time
     [editor]
   );
 
+  const isEventShown = (event: MessageEventWithoutRoomId) =>
+    !(event.sender && ignoredUsersSet.has(event.sender));
+
+  const readPositions = useReadPositions(
+    roomId,
+    events,
+    !!messageBatch.next.end,
+    { reactions, edits },
+    (item) => isEventShown(events[item]),
+    timeline.threadId
+  );
+
   const renderMatrixEvent = (event: MessageEventWithoutRoomId, item: number, collapse: boolean) => {
     const reactionEvents = reactions.get(event.event_id)?.filter((r) => !redacted.has(r.event_id));
     const reactionSenderTarget =
@@ -367,6 +380,7 @@ export function TimelineView({ timeline, threadInputRef, editor, eventId }: Time
         onEditId={handleEdit}
         redacted={redacted.has(event.event_id)}
         hideReadReceipts={hideActivity}
+        readerIds={hideActivity ? undefined : readPositions.get(event.event_id)}
         showDeveloperTools={developerTools}
         memberPowerTag={getMemberPowerTag(event.sender)}
         accessibleTagColors={accessiblePowerTagColors}
@@ -427,9 +441,7 @@ export function TimelineView({ timeline, threadInputRef, editor, eventId }: Time
   } = useEventDivider(markerTs);
   const { getCollapsed, updateCollapse } = useEventCollapse(timeline.threadId);
   const eventRenderer = (event: MessageEventWithoutRoomId, item: number) => {
-    if (event.sender && ignoredUsersSet.has(event.sender)) {
-      return null;
-    }
+    if (!isEventShown(event)) return null;
 
     const newDivider = getNewDivider(event) && event.sender !== ct.session.userId;
     const dayDivider = getDayDivider(event);
