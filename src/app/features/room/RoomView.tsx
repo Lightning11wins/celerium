@@ -8,21 +8,18 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import React, { MutableRefObject, useRef } from 'react';
-import { Box, Text, config } from 'folds';
+import { Box, Text, config, toRem } from 'folds';
 import { useEditor } from '../../components/editor';
 import { RoomInputPlaceholder } from './RoomInputPlaceholder';
 import { RoomTimeline } from './RoomTimeline';
 import { RoomTombstone } from './RoomTombstone';
 import { RoomInput } from './RoomInput';
-import { RoomViewFollowing } from './RoomViewFollowing';
 import { Page } from '../../components/page';
-import { useSetting } from '../../state/hooks/settings';
 import { useRoom } from '../../hooks/useRoom';
 import { useObservableValue } from '../../hooks/useObservableValue';
 import { useClient } from '../../hooks/useClient';
 import { Timeline } from '../../../client/room';
 import { useEditorAutoFocus } from './hooks/useEditorAutoFocus';
-import { FollowingMembersPlaceholder } from './components';
 import { useCanMessage } from './hooks/useCanMessage';
 import { useMarkAsRead } from '../../hooks/useMarkAsRead';
 import { useEscToReadRoom } from './hooks/useEscToRead';
@@ -35,8 +32,6 @@ type RoomViewProps = {
 export function RoomView({ eventId, timeline, threadFocusRef }: RoomViewProps) {
   const roomInputRef = useRef<HTMLDivElement>(null);
   const roomViewRef = useRef<HTMLDivElement>(null);
-
-  const [hideActivity] = useSetting('hideActivity');
 
   const roomId = useRoom();
   const editor = useEditor();
@@ -65,7 +60,7 @@ export function RoomView({ eventId, timeline, threadFocusRef }: RoomViewProps) {
         )}
       </Box>
       <Box shrink="No" direction="Column">
-        <div style={{ padding: `0 ${config.space.S400}` }}>
+        <div style={{ padding: `0 ${config.space.S400} ${toRem(28)}` }}>
           {replacementRoom ? (
             <RoomTombstone roomId={roomId} replacementRoomId={replacementRoom} />
           ) : (
@@ -85,7 +80,6 @@ export function RoomView({ eventId, timeline, threadFocusRef }: RoomViewProps) {
             </>
           )}
         </div>
-        {hideActivity ? <FollowingMembersPlaceholder /> : <RoomViewFollowing />}
       </Box>
     </Page>
   );

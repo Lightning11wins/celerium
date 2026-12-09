@@ -8,7 +8,7 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import React, { MutableRefObject, useRef } from 'react';
-import { Box, config, Icon, IconButton, Icons, Text, Tooltip, TooltipProvider } from 'folds';
+import { Box, config, toRem, Icon, IconButton, Icons, Text, Tooltip, TooltipProvider } from 'folds';
 import { ThreadTimeline } from '../../../../client/room/ThreadTimeline';
 import { Page, PageHeader } from '../../../components/page';
 import { PaneResizeHandle, usePaneWidthStyle } from '../../../components/pane-resize';
@@ -16,9 +16,6 @@ import { useEditor } from '../../../components/editor';
 import { RoomInput } from '../RoomInput';
 import { TimelineView } from './TimelineView';
 import { useEditorAutoFocus, useThreadFocus } from '../hooks/useEditorAutoFocus';
-import { useSetting } from '../../../state/hooks/settings';
-import { FollowingMembersPlaceholder } from '../components';
-import { ThreadViewFollowing } from './ThreadViewFollowing';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { useCanMessage } from '../hooks/useCanMessage';
 import { RoomInputPlaceholder } from '../RoomInputPlaceholder';
@@ -45,7 +42,6 @@ export function ThreadView({
   const editor = useEditor();
   const threadInputRef = useRef<HTMLDivElement>(null);
   const threadViewRef = useRef<HTMLDivElement>(null);
-  const [hideActivity] = useSetting('hideActivity');
   const roomId = useRoom();
 
   const canMessage = useCanMessage();
@@ -101,7 +97,7 @@ export function ThreadView({
         editor={editor}
       />
       <Box shrink="No" direction="Column">
-        <div style={{ padding: `0 ${config.space.S400}` }}>
+        <div style={{ padding: `0 ${config.space.S400} ${toRem(28)}` }}>
           {canMessage ? (
             <RoomInput
               editor={editor}
@@ -119,11 +115,6 @@ export function ThreadView({
             </RoomInputPlaceholder>
           )}
         </div>
-        {hideActivity ? (
-          <FollowingMembersPlaceholder />
-        ) : (
-          <ThreadViewFollowing threadTimeline={threadTimeline} />
-        )}
       </Box>
     </Page>
   );

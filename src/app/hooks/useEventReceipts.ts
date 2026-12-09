@@ -13,25 +13,6 @@ import { useClient } from './useClient';
 import { useObservableValuePromise } from './useObservableValue';
 import { ThreadId } from '../../types/matrix/room';
 
-export const useEventReciepts = (eventId: string, threadId?: string) => {
-  const ct = useClient();
-
-  const receiptsResult = useObservableValuePromise(
-    useMemo(() => {
-      if (!eventId) return Promise.resolve(new ObservableValue(undefined, ''));
-      return ct.storage.readReceipt.observableRead.queryIndex('eventId', eventId);
-    }, [ct, eventId])
-  );
-
-  const receipts = useMemo(() => {
-    const rs = receiptsResult.value;
-    if (!rs) return [];
-    return rs?.filter((r) => r.threadId === (threadId ?? ThreadId.Main));
-  }, [receiptsResult, threadId]);
-
-  return receipts;
-};
-
 /** Latest read receipt of each user in the room, for one thread. */
 export const useRoomReceipts = (roomId: string, threadId?: string) => {
   const ct = useClient();
