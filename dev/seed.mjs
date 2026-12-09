@@ -8,7 +8,7 @@ const REGISTRATION_TOKEN = 'cinny-dev';
 const DAY = 24 * 60 * 60 * 1000;
 
 export const PASSWORD = 'cinny-dev';
-export const USERS = ['alice', 'bob'];
+export const USERS = ['alice', 'bob', 'carol'];
 
 const mxid = (name) => `@${name}:${SERVER}`;
 
@@ -74,21 +74,34 @@ export async function seed(socketPath) {
     });
   }
 
-  const createRoom = async (options) => {
+  const createRoom = async (options, members = ['bob']) => {
     const { room_id: roomId } = await as('alice', 'POST', '/createRoom', {
       preset: 'private_chat',
-      invite: [mxid('bob')],
+      invite: members.map(mxid),
       ...options,
     });
-    await as('bob', 'POST', `/join/${encodeURIComponent(roomId)}`, {});
+    for (const member of members) {
+      await as(member, 'POST', `/join/${encodeURIComponent(roomId)}`, {});
+    }
     return roomId;
   };
+  // Marks `eventId` read by `user`, in `threadId` when given.
+  const markRead = (user, roomId, eventId, threadId) =>
+    as(
+      user,
+      'POST',
+      `/rooms/${encodeURIComponent(roomId)}/receipt/m.read/${encodeURIComponent(eventId)}`,
+      threadId ? { thread_id: threadId } : {}
+    );
 
-  const spaceId = await createRoom({
-    name: 'Test Space',
-    creation_content: { type: 'm.space' },
-  });
-  const general = await createRoom({ name: 'General', topic: 'Test history' });
+  const spaceId = await createRoom(
+    {
+      name: 'Test Space',
+      creation_content: { type: 'm.space' },
+    },
+    ['bob', 'carol']
+  );
+  const general = await createRoom({ name: 'General', topic: 'Test history' }, ['bob', 'carol']);
   const encrypted = await createRoom({
     name: 'Encrypted',
     initial_state: [
@@ -115,7 +128,8 @@ export async function seed(socketPath) {
   });
 
   // General: one exchange per day for four days, with room changes on day 2, ending
-  // with an edit, a reply, a thread, and messages Alice hasn't read.
+  // with an edit, a reply, a thread, and messages Alice hasn't read. Bob has read
+  // everything; Carol has read as far as Alice, and part of the thread.
   const now = Date.now();
   let ts = now - 4 * DAY;
   const tick = (ms = 60 * 1000) => {
@@ -157,12 +171,13 @@ export async function seed(socketPath) {
     tick()
   );
   const root = await send('alice', general, text('Thread root: replies go in the thread'), tick());
+  const threadReplies = [];
   for (const [user, body] of [
     ['bob', 'First thread reply'],
     ['alice', 'Second thread reply'],
     ['bob', 'Third thread reply'],
   ]) {
-    await send(
+    const reply = await send(
       user,
       general,
       {
@@ -176,16 +191,16 @@ export async function seed(socketPath) {
       },
       tick()
     );
+    threadReplies.push(reply);
   }
   const lastRead = await send('alice', general, text('Catching up later'), tick());
-  await as(
-    'alice',
-    'POST',
-    `/rooms/${encodeURIComponent(general)}/receipt/m.read/${encodeURIComponent(lastRead)}`,
-    {}
-  );
+  await markRead('alice', general, lastRead);
+  await markRead('carol', general, lastRead);
+  await markRead('carol', general, threadReplies[0], root);
+  await markRead('bob', general, threadReplies[2], root);
   await send('bob', general, text('Unread message one'), tick());
-  await send('bob', general, text('Unread message two'), tick());
+  const latest = await send('bob', general, text('Unread message two'), tick());
+  await markRead('bob', general, latest);
 
   ts = now - 60 * 60 * 1000;
   await send('bob', dm, text('Hi, this is a direct message.'), tick());
