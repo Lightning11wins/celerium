@@ -50,5 +50,13 @@ export const PaneResizeHandle = recipe({
         transform: 'translateX(50%)',
       },
     },
+    /** Keeps the handle inside the pane, clear of a neighbor's handle on the same edge. */
+    inset: {
+      true: {},
+    },
   },
+  compoundVariants: [
+    { variants: { edge: 'left', inset: true }, style: { transform: 'translateX(50%)' } },
+    { variants: { edge: 'right', inset: true }, style: { transform: 'translateX(-50%)' } },
+  ],
 });

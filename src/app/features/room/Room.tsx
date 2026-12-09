@@ -59,7 +59,9 @@ export function Room() {
   const chat = useAtomValue(callChatAtom);
 
   const [isDrawer] = useSetting('isPeopleDrawer');
+  const [sidePaneWidth] = useSetting('sidePaneWidth');
   const screenSize = useScreenSizeContext();
+  const splitView = screenSize === ScreenSize.Desktop && sidePaneWidth !== 'fill';
   const powerLevelStateResult = usePowerLevelsState(roomId);
   const powerLevels = usePowerLevels(powerLevelStateResult.value);
   const powerLevelTagsStateResult = usePowerLevelTagsState(roomId);
@@ -81,7 +83,7 @@ export function Room() {
             {timeline && (
               <Box grow="Yes">
                 <TimelineViewProvider value={timeline}>
-                  {callView && (screenSize === ScreenSize.Desktop || !chat) && (
+                  {callView && (splitView || !chat) && (
                     <Box grow="Yes" direction="Column">
                       <RoomViewHeader callView />
                       <Box grow="Yes">
@@ -89,7 +91,7 @@ export function Room() {
                       </Box>
                     </Box>
                   )}
-                  {!callView && !(threadTimeline && screenSize !== ScreenSize.Desktop) && (
+                  {!callView && !(threadTimeline && !splitView) && (
                     <Box grow="Yes" direction="Column">
                       <RoomViewHeader />
                       <Box grow="Yes">
@@ -106,9 +108,7 @@ export function Room() {
 
                 {callView && chat && !threadTimeline && (
                   <TimelineViewProvider value={timeline}>
-                    {screenSize === ScreenSize.Desktop && (
-                      <Line variant="Background" direction="Vertical" size="300" />
-                    )}
+                    {splitView && <Line variant="Background" direction="Vertical" size="300" />}
                     <CallChatView>
                       <RoomView
                         key={roomId}
@@ -122,9 +122,7 @@ export function Room() {
 
                 {threadTimeline && (
                   <TimelineViewProvider key={threadTimeline.threadId} value={threadTimeline}>
-                    {screenSize === ScreenSize.Desktop && (
-                      <Line variant="Background" direction="Vertical" size="300" />
-                    )}
+                    {splitView && <Line variant="Background" direction="Vertical" size="300" />}
                     <ThreadView
                       threadTimeline={threadTimeline}
                       eventId={activeThread?.eventId}

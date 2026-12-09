@@ -41,7 +41,8 @@ export interface Settings {
   roomListByActivity: boolean;
   homeShowAllRooms: boolean;
   roomListWidth?: number;
-  sidePaneWidth?: number;
+  /** 'fill' hides the main view so the side pane takes its place. */
+  sidePaneWidth?: number | 'fill';
   membersDrawerWidth?: number;
 
   isPeopleDrawer: boolean;
