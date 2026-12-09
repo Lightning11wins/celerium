@@ -32,7 +32,8 @@ export const useEventReciepts = (eventId: string, threadId?: string) => {
   return receipts;
 };
 
-export const useEventReceiptsAfterTs = (roomId: string, ts: number, threadId?: string) => {
+/** Latest read receipt of each user in the room, for one thread. */
+export const useRoomReceipts = (roomId: string, threadId?: string) => {
   const ct = useClient();
 
   const receiptsResult = useObservableValuePromise(
@@ -42,12 +43,14 @@ export const useEventReceiptsAfterTs = (roomId: string, ts: number, threadId?: s
     }, [ct, roomId])
   );
 
-  const receipts = useMemo(() => {
+  return useMemo(() => {
     const rs = receiptsResult.value;
     if (!rs) return [];
+    return rs.filter((r) => r.threadId === (threadId ?? ThreadId.Main));
+  }, [receiptsResult, threadId]);
+};
 
-    return rs?.filter((r) => r.ts > ts && r.threadId === (threadId ?? ThreadId.Main));
-  }, [receiptsResult, threadId, ts]);
-
-  return receipts;
+export const useEventReceiptsAfterTs = (roomId: string, ts: number, threadId?: string) => {
+  const receipts = useRoomReceipts(roomId, threadId);
+  return useMemo(() => receipts.filter((r) => r.ts > ts), [receipts, ts]);
 };

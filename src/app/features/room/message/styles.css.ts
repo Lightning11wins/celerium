@@ -8,7 +8,7 @@ Please see LICENSE file in root of repository for full details.
 */
 
 import { style } from '@vanilla-extract/css';
-import { DefaultReset, config, toRem } from 'folds';
+import { DefaultReset, color, config, toRem } from 'folds';
 
 export const MessageBase = style({
   position: 'relative',
@@ -63,4 +63,40 @@ export const ReactionsContainer = style({
 
 export const ReactionsTooltipText = style({
   wordBreak: 'break-word',
+});
+
+const ReaderAvatarSize = toRem(14);
+
+export const MessageReaders = style([
+  DefaultReset,
+  {
+    position: 'absolute',
+    right: config.space.S400,
+    bottom: 0,
+    transform: 'translateY(50%)',
+    zIndex: 1,
+    display: 'flex',
+    alignItems: 'center',
+    height: ReaderAvatarSize,
+    padding: 0,
+    border: 'none',
+    background: 'none',
+    cursor: 'pointer',
+  },
+]);
+
+export const MessageReaderAvatar = style({
+  width: ReaderAvatarSize,
+  height: ReaderAvatarSize,
+  outline: `${config.borderWidth.B300} solid ${color.Background.Container}`,
+  selectors: {
+    '& + &': {
+      marginLeft: toRem(-4),
+    },
+  },
+});
+
+export const MessageReadersCount = style({
+  paddingLeft: config.space.S100,
+  lineHeight: ReaderAvatarSize,
 });

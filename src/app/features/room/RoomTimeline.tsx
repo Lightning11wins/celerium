@@ -90,6 +90,7 @@ import {
   useUserClickHandler,
   useUsernameClickHandler,
 } from './hooks/useTimeline';
+import { useReadPositions } from './hooks/useReadPositions';
 import { RoomViewTyping } from './RoomViewTyping';
 import { rContent } from '../../../client/reader';
 import { ThreadSelector } from './message/thread-selector';
@@ -313,6 +314,21 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     getMemberName: membersAPI.getName,
     getPowerName: (power) => getPowerLevelTag(powerLevelTags, power).name,
   };
+  const isEventShown = (event: MessageEventWithoutRoomId) =>
+    !(event.sender && ignoredUsersSet.has(event.sender)) &&
+    !(redacted.has(event.event_id) && !showHiddenEvents);
+
+  const readPositions = useReadPositions(
+    roomId,
+    events,
+    !!messageBatch.next.end,
+    { reactions, edits },
+    (item) => {
+      const event = events[item];
+      return isEventShown(event) && !isStateEvent(event) && !getThreadId(event);
+    }
+  );
+
   const isRoomChange = (event: MessageEventWithoutRoomId) =>
     isStateEvent(event) && !redacted.has(event.event_id);
 
@@ -486,6 +502,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
         onEditId={handleEdit}
         redacted={redacted.has(event.event_id)}
         hideReadReceipts={hideActivity}
+        readerIds={hideActivity ? undefined : readPositions.get(event.event_id)}
         showDeveloperTools={developerTools}
         memberPowerTag={getMemberPowerTag(event.sender)}
         accessibleTagColors={accessiblePowerTagColors}
@@ -557,12 +574,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
 
     if (!event) return null;
 
-    if (event.sender && ignoredUsersSet.has(event.sender)) {
-      return null;
-    }
-    if (redacted.has(event.event_id) && !showHiddenEvents) {
-      return null;
-    }
+    if (!isEventShown(event)) return null;
 
     const newDivider = getNewDivider(event) && event.sender !== ct.session.userId;
     const dayDivider = getDayDivider(event);

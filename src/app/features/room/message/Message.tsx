@@ -94,6 +94,7 @@ import { RoomMembersAPI } from '../../../hooks/useRoomMembers';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { usePowerLevelsContext } from '../../../hooks/usePowerLevels';
 import { useCanMessage } from '../hooks/useCanMessage';
+import { MessageReaders } from './MessageReaders';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -965,6 +966,7 @@ export type MessageProps = {
   reply?: ReactNode;
   redacted?: boolean;
   hideReadReceipts?: boolean;
+  readerIds?: string[];
   showDeveloperTools?: boolean;
   memberPowerTag?: MemberPowerTag;
   accessibleTagColors?: Map<string, string>;
@@ -1001,6 +1003,7 @@ export const Message = as<'div', MessageProps>(
       reply,
       redacted,
       hideReadReceipts,
+      readerIds,
       showDeveloperTools,
       memberPowerTag,
       accessibleTagColors,
@@ -1345,6 +1348,14 @@ export const Message = as<'div', MessageProps>(
             {children}
           </Box>
         </RenderMessageLayout>
+        {readerIds && readerIds.length > 0 && (
+          <MessageReaders
+            readerIds={readerIds}
+            ts={event.origin_server_ts}
+            threadId={threadId}
+            membersAPI={membersAPI}
+          />
+        )}
       </MessageBase>
     );
   }
