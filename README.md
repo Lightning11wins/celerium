@@ -29,9 +29,9 @@ updating the `base` path in [`build.config.ts`](build.config.ts).
     * For example, if you want to deploy on `https://example.com/app`, then
     set `base: '/app'`.
 
-## Contributing and Developing
+## Developing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [HACKING.md](HACKING.md).
+See [HACKING.md](HACKING.md).
 
 ## License
 Cinny Project  
