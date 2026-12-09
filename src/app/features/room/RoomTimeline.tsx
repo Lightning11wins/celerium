@@ -138,6 +138,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     encUrlPreview,
     showHiddenEvents,
     showRoomChanges,
+    showThreadReplies,
     developerTools,
     hour24Clock,
     dateFormatString,
@@ -419,6 +420,8 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     !!focusItem?.highlight && threadEvents.some((ev) => ev.event_id === focusItem.eventId);
 
   const renderThreadReply = (event: MessageEventWithoutRoomId, item: number) => {
+    if (!showThreadReplies) return null;
+
     const [first, last] = getThreadRun(events, item, markerTs);
     const lines = getThreadLines(events, first, last, isEventShown);
     const lineIndex = lines.findIndex((line) => line.item === item);

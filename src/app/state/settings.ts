@@ -56,6 +56,7 @@ export interface Settings {
   encUrlPreview: boolean;
   showHiddenEvents: boolean;
   showRoomChanges: boolean;
+  showThreadReplies: boolean;
   legacyUsernameColor: boolean;
 
   showNotifications: boolean;
@@ -94,6 +95,7 @@ const defaultSettings: Settings = {
   encUrlPreview: false,
   showHiddenEvents: false,
   showRoomChanges: true,
+  showThreadReplies: true,
   legacyUsernameColor: false,
 
   showNotifications: true,
