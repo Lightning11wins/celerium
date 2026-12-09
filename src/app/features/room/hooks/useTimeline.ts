@@ -310,7 +310,14 @@ export const useUnreadMarker = (
     markerTsRef.current = readReceiptTs;
   }
 
-  return { markerTsRef, markerTs: markerTsRef.current };
+  const [, setMarkerMoves] = useState(0);
+  // Hides the marker until a message newer than ts arrives.
+  const moveMarkerPast = useCallback((ts: number) => {
+    markerTsRef.current = ts + 1;
+    setMarkerMoves((n) => n + 1);
+  }, []);
+
+  return { markerTsRef, markerTs: markerTsRef.current, moveMarkerPast };
 };
 
 const AT_BOTTOM_KEY = randomStr();

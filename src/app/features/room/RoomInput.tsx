@@ -79,6 +79,7 @@ import { FileDropDialog } from './FileDropDialog';
 import { useUploadItemPicker } from './hooks/useUploadItemPicker';
 import { useUploadItems } from './hooks/useUploadItems';
 import { useUploadsAtom } from './hooks/useUploadsAtom';
+import { dismissVisibleNewDividers } from './hooks/useEscToRead';
 import { useObservableValue } from '../../hooks/useObservableValue';
 import { useClient } from '../../hooks/useClient';
 
@@ -208,6 +209,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           evt.preventDefault();
           if (autocompleteQuery) {
             setAutocompleteQuery(undefined);
+            return;
+          }
+          if (dismissVisibleNewDividers()) {
+            evt.stopPropagation();
             return;
           }
           if (replyDraft) {

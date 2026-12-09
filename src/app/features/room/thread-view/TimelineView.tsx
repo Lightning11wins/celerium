@@ -73,6 +73,7 @@ import {
   useUsernameClickHandler,
 } from '../hooks/useTimeline';
 import { useReadPositions } from '../hooks/useReadPositions';
+import { useEscToDismissNewDivider } from '../hooks/useEscToRead';
 import { rContent } from '../../../../client/reader';
 import {
   TimelineFloat,
@@ -224,7 +225,11 @@ export function TimelineView({ timeline, threadInputRef, editor, eventId }: Time
     atLiveEnd
   );
 
-  const { markerTs, markerTsRef } = useUnreadMarker(atBottomLazy, focused, readReceipt?.ts);
+  const { markerTs, markerTsRef, moveMarkerPast } = useUnreadMarker(
+    atBottomLazy,
+    focused,
+    readReceipt?.ts
+  );
 
   const markAsRead = useMarkAsRead(roomId, timeline.threadId);
 
@@ -233,6 +238,15 @@ export function TimelineView({ timeline, threadInputRef, editor, eventId }: Time
   if (newDividerVisible) {
     lastDividerVisibleTs.current = markerTs;
   }
+
+  useEscToDismissNewDivider(
+    newDividerVisible,
+    useCallback(() => {
+      const latestEvent = events[events.length - 1];
+      if (latestEvent) moveMarkerPast(latestEvent.origin_server_ts);
+      markAsRead();
+    }, [events, moveMarkerPast, markAsRead])
+  );
 
   const autoMarkAsRead = useAutoMarkAsRead(
     atBottomObservable,
