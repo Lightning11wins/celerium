@@ -11,7 +11,6 @@ import {
   Avatar,
   Box,
   Button,
-  Chip,
   Dialog,
   Header,
   Icon,
@@ -1504,9 +1503,8 @@ export function ThreadEvents({
   hour24Clock,
   dateFormatString,
   messageSpacing,
-  count,
   highlight,
-  onClick,
+  children,
 }: {
   users: string[];
   ts: number;
@@ -1514,9 +1512,9 @@ export function ThreadEvents({
   hour24Clock: boolean;
   dateFormatString: string;
   messageSpacing: MessageSpacing;
-  count: number;
   highlight?: boolean;
-  onClick?: () => void;
+  /** Text and chips following the user names. */
+  children: ReactNode;
 }) {
   return (
     <MessageBase
@@ -1549,18 +1547,7 @@ export function ThreadEvents({
                 <b>{users[0]}</b>, <b>{users[1]}</b>, <b>+{users.length - 2} others</b>
               </>
             )}{' '}
-            replied in thread.{' '}
-            <Chip
-              onClick={() => onClick?.()}
-              style={{ flexShrink: 0 }}
-              radii="Pill"
-              variant="Secondary"
-              fill="None"
-            >
-              <Text as="span" size="L400">
-                {count} {count === 1 ? 'Reply' : 'Replies'}
-              </Text>
-            </Chip>
+            {children}
           </Text>
         }
       />

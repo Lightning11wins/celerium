@@ -11,3 +11,4 @@ export * from './Reactions';
 export * from './Message';
 export * from './RoomChangeEvent';
 export * from './roomChange';
+export * from './threadRun';

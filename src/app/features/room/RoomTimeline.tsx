@@ -38,6 +38,8 @@ import {
   RoomChangeNames,
   getRoomChange,
   getRoomChangeRun,
+  getThreadLines,
+  getThreadRun,
   isStateEvent,
 } from './message';
 import { RoomIntro } from '../../components/room-intro';
@@ -309,7 +311,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     [timeline]
   );
 
-  const [expandedRoomChanges, setExpandedRoomChanges] = useState<Set<string>>(new Set());
+  const [expandedRuns, setExpandedRuns] = useState<Set<string>>(new Set());
   const roomChangeNames: RoomChangeNames = {
     getMemberName: membersAPI.getName,
     getPowerName: (power) => getPowerLevelTag(powerLevelTags, power).name,
@@ -332,20 +334,34 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
   const isRoomChange = (event: MessageEventWithoutRoomId) =>
     isStateEvent(event) && !redacted.has(event.event_id);
 
-  const toggleRoomChanges = (runId: string) => {
-    setExpandedRoomChanges((ids) => {
+  const toggleRun = (runId: string) => {
+    setExpandedRuns((ids) => {
       const newIds = new Set(ids);
       if (!newIds.delete(runId)) newIds.add(runId);
       return newIds;
     });
   };
 
+  const renderRunToggle = (runId: string, hiddenCount: number) => (
+    <Chip
+      onClick={() => toggleRun(runId)}
+      style={{ flexShrink: 0 }}
+      radii="Pill"
+      variant="Secondary"
+      fill="None"
+    >
+      <Text as="span" size="L400">
+        {expandedRuns.has(runId) ? 'Hide' : `Show ${hiddenCount} more`}
+      </Text>
+    </Chip>
+  );
+
   const renderRoomChange = (event: StateEventWithoutRoomId, item: number) => {
     if (!showRoomChanges || !isRoomChange(event)) return null;
 
     const [first, last] = getRoomChangeRun(events, item, isRoomChange);
     const runId = events[first].event_id;
-    const expanded = expandedRoomChanges.has(runId);
+    const expanded = expandedRuns.has(runId);
     if (item !== first && !expanded) return null;
 
     const change = getRoomChange(event, roomChangeNames);
@@ -367,18 +383,7 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
         body={
           item === first && last > first ? (
             <>
-              {runBody}{' '}
-              <Chip
-                onClick={() => toggleRoomChanges(runId)}
-                style={{ flexShrink: 0 }}
-                radii="Pill"
-                variant="Secondary"
-                fill="None"
-              >
-                <Text as="span" size="L400">
-                  {expanded ? 'Hide' : `Show ${last - first} more`}
-                </Text>
-              </Chip>
+              {runBody} {renderRunToggle(runId, last - first)}
             </>
           ) : (
             change.body
@@ -394,9 +399,72 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
     );
   };
 
-  let threadSeries: MessageEventWithoutRoomId[] = [];
+  const getSenderNames = (threadEvents: MessageEventWithoutRoomId[]) =>
+    Array.from(new Set(threadEvents.map((ev) => membersAPI.getName(ev.sender))));
+  const isHighlighted = (threadEvents: MessageEventWithoutRoomId[]) =>
+    !!focusItem?.highlight && threadEvents.some((ev) => ev.event_id === focusItem.eventId);
+
+  const renderThreadReply = (event: MessageEventWithoutRoomId, item: number) => {
+    const [first, last] = getThreadRun(events, item, markerTs);
+    const lines = getThreadLines(events, first, last, isEventShown);
+    const lineIndex = lines.findIndex((line) => line.item === item);
+    if (lineIndex === -1) return null;
+
+    const runId = events[first].event_id;
+    const collapsible = lines.length > 1;
+    if (collapsible && !expandedRuns.has(runId)) {
+      if (lineIndex > 0) return null;
+      const runEvents = lines.flatMap((line) => line.events);
+      const threadCount = new Set(lines.map((line) => line.threadId)).size;
+      return (
+        <ThreadEvents
+          key={event.event_id}
+          users={getSenderNames(runEvents)}
+          ts={runEvents[runEvents.length - 1].origin_server_ts}
+          messageLayout={messageLayout}
+          hour24Clock={hour24Clock}
+          dateFormatString={dateFormatString}
+          messageSpacing={messageSpacing}
+          highlight={isHighlighted(runEvents)}
+        >
+          replied in {threadCount} threads. {renderRunToggle(runId, lines.length - 1)}
+        </ThreadEvents>
+      );
+    }
+
+    const line = lines[lineIndex];
+    const count = line.events.length;
+    return (
+      <ThreadEvents
+        key={event.event_id}
+        users={getSenderNames(line.events)}
+        ts={event.origin_server_ts}
+        messageLayout={messageLayout}
+        hour24Clock={hour24Clock}
+        dateFormatString={dateFormatString}
+        messageSpacing={messageSpacing}
+        highlight={isHighlighted(line.events)}
+      >
+        replied in thread.{' '}
+        <Chip
+          onClick={() => handleOpenThread(line.threadId)}
+          style={{ flexShrink: 0 }}
+          radii="Pill"
+          variant="Secondary"
+          fill="None"
+        >
+          <Text as="span" size="L400">
+            {count} {count === 1 ? 'Reply' : 'Replies'}
+          </Text>
+        </Chip>
+        {collapsible && lineIndex === 0 && <> {renderRunToggle(runId, lines.length - 1)}</>}
+      </ThreadEvents>
+    );
+  };
+
   const renderMatrixEvent = (event: MessageEventWithoutRoomId, item: number, collapse: boolean) => {
     if (isStateEvent(event)) return renderRoomChange(event, item);
+    if (getThreadId(event)) return renderThreadReply(event, item);
 
     const reactionEvents = reactions.get(event.event_id)?.filter((r) => !redacted.has(r.event_id));
     const reactionSenderTarget =
@@ -418,40 +486,6 @@ export function RoomTimeline({ eventId, roomInputRef, editor, timeline }: RoomTi
         canRedactReaction={canRedact || canDeleteOwn}
       />
     );
-
-    const threadId = getThreadId(event);
-    if (threadId) {
-      const nextEvent: MessageEventWithoutRoomId | undefined = events[item + 1];
-      if (nextEvent && getThreadId(nextEvent) === threadId) {
-        threadSeries.push(event);
-        return null;
-      }
-      threadSeries.push(event);
-      const userNames = Array.from(
-        new Set(threadSeries.map((ev) => membersAPI.getName(ev.sender)))
-      );
-      const threadReplyCounts = threadSeries.length;
-      const threadHighlight =
-        focusItem && focusItem.highlight
-          ? threadSeries.some((evt) => evt.event_id === focusItem.eventId)
-          : undefined;
-      threadSeries = [];
-
-      return (
-        <ThreadEvents
-          key={event.event_id}
-          users={userNames}
-          ts={event.origin_server_ts}
-          messageLayout={messageLayout}
-          hour24Clock={hour24Clock}
-          dateFormatString={dateFormatString}
-          messageSpacing={messageSpacing}
-          count={threadReplyCounts}
-          highlight={threadHighlight}
-          onClick={() => handleOpenThread(threadId)}
-        />
-      );
-    }
 
     const replyEventId = getReplyId(event.content);
 
