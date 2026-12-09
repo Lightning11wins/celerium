@@ -128,8 +128,8 @@ export async function seed(socketPath) {
   });
 
   // General: one exchange per day for four days, with room changes on day 2, ending
-  // with an edit, a reply, a thread, and messages Alice hasn't read. Bob has read
-  // everything; Carol has read as far as Alice, and part of the thread.
+  // with an edit, a reply, two threads, and messages Alice hasn't read. Bob has read
+  // everything; Carol has read as far as Alice, and part of the first thread.
   const now = Date.now();
   let ts = now - 4 * DAY;
   const tick = (ms = 60 * 1000) => {
@@ -170,29 +170,31 @@ export async function seed(socketPath) {
     },
     tick()
   );
-  const root = await send('alice', general, text('Thread root: replies go in the thread'), tick());
-  const threadReplies = [];
-  for (const [user, body] of [
-    ['bob', 'First thread reply'],
-    ['alice', 'Second thread reply'],
-    ['bob', 'Third thread reply'],
-  ]) {
-    const reply = await send(
+  const threadReply = (user, threadRoot, body) =>
+    send(
       user,
       general,
       {
         ...text(body),
         'm.relates_to': {
           rel_type: 'm.thread',
-          event_id: root,
+          event_id: threadRoot,
           is_falling_back: true,
-          'm.in_reply_to': { event_id: root },
+          'm.in_reply_to': { event_id: threadRoot },
         },
       },
       tick()
     );
-    threadReplies.push(reply);
-  }
+  const root = await send('alice', general, text('Thread root: replies go in the thread'), tick());
+  const otherRoot = await send('carol', general, text('Another thread root'), tick());
+  // Replies alternate between the two threads, so the main timeline collapses them.
+  const threadReplies = [];
+  threadReplies.push(await threadReply('bob', root, 'First thread reply'));
+  await threadReply('carol', otherRoot, 'First reply in the other thread');
+  threadReplies.push(await threadReply('alice', root, 'Second thread reply'));
+  await threadReply('bob', otherRoot, 'Second reply in the other thread');
+  await threadReply('carol', otherRoot, 'Third reply in the other thread');
+  threadReplies.push(await threadReply('bob', root, 'Third thread reply'));
   const lastRead = await send('alice', general, text('Catching up later'), tick());
   await markRead('alice', general, lastRead);
   await markRead('carol', general, lastRead);
