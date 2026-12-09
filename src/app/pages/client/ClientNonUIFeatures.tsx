@@ -142,7 +142,7 @@ function MessageNotifications() {
       const noti = new window.Notification(total === 1 ? 'New message' : `${total} new messages`, {
         icon: LogoSVG,
         badge: LogoSVG,
-        body: 'You have unread notifications in Cinny.',
+        body: 'You have unread notifications in Celerium.',
         silent: true,
         tag: 'cinny-messages',
       });

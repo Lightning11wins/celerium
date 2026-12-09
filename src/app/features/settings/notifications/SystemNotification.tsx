@@ -38,7 +38,7 @@ function EmailNotification() {
                 device_display_name: email,
                 lang: 'en',
                 data: {
-                  brand: 'Cinny', // brand field is not in spec.
+                  brand: 'Celerium', // brand field is not in spec.
                 } as PusherData,
                 append: true,
               },

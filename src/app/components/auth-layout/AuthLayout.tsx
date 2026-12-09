@@ -17,7 +17,7 @@ import CinnySVG from '../../../../public/res/svg/cinny.svg';
 import { AuthFooter } from './AuthFooter';
 
 export function AuthLogo({ large }: { large?: boolean }) {
-  return <img className={css.AuthLogo({ large })} src={CinnySVG} alt="Cinny Logo" />;
+  return <img className={css.AuthLogo({ large })} src={CinnySVG} alt="Celerium Logo" />;
 }
 
 type AuthLayoutProps = {

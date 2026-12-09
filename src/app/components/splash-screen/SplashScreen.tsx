@@ -26,9 +26,9 @@ export function SplashScreen({ footer, children }: SplashScreenProps) {
     >
       {children || (
         <Box grow="Yes" direction="Column" alignItems="Center" justifyContent="Center" gap="400">
-          <img className={css.SplashLogo} src={CinnySVG} alt="Cinny Logo" />
+          <img className={css.SplashLogo} src={CinnySVG} alt="Celerium Logo" />
           <Text size="H2" align="Center">
-            Cinny
+            Celerium
           </Text>
         </Box>
       )}

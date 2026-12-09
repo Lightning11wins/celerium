@@ -144,7 +144,7 @@ export function AccountSelector() {
           <AuthLogo large />
           <Box direction="Column" gap="100" alignItems="Center">
             <Text size="H3" priority="400" align="Center">
-              Welcome to Cinny
+              Welcome to Celerium
             </Text>
             <Text size="T300" priority="400" align="Center">
               Choose an account to continue.

@@ -26,14 +26,14 @@ export const getInitialDeviceDisplayName = (): string => {
   const osName = ua().os.name;
 
   if (browserName && osName) {
-    return `Cinny Web - ${ua().browser.name} (${ua().os.name})`;
+    return `Celerium Web - ${ua().browser.name} (${ua().os.name})`;
   }
   if (browserName) {
-    return `Cinny Web - ${ua().browser.name}`;
+    return `Celerium Web - ${ua().browser.name}`;
   }
   if (osName) {
-    return `Cinny Web (${ua().os.name})`;
+    return `Celerium Web (${ua().os.name})`;
   }
 
-  return 'Cinny Web';
+  return 'Celerium Web';
 };
