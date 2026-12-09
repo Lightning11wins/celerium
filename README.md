@@ -38,6 +38,10 @@ Cinny Project
 Copyright © 2024–present Ajay Bura  
 https://cinny.in  
 
-Celerium is based on Cinny and is licensed under the GNU Affero General Public License, 
+Celerium  
+Modifications copyright © 2026–present Lightning11wins  
+https://github.com/Lightning11wins/celerium  
+
+Celerium is a modified version of Cinny and is licensed under the GNU Affero General Public License, 
 Version 3 of the License (AGPL-3.0-only).
 You may obtain a copy of the License at https://www.gnu.org/licenses/agpl-3.0.html

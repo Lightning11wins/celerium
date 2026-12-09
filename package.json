@@ -30,7 +30,10 @@
     }
   },
   "keywords": [],
-  "author": "Ajay Bura",
+  "author": "Lightning11wins",
+  "contributors": [
+    "Ajay Bura"
+  ],
   "license": "AGPL-3.0-only",
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "1.1.6",
