@@ -37,6 +37,8 @@ export const useBindRoomToNotificationsAtom = (
     const roomToThreadsNotifications = new Map<string, Map<string, UnreadNotificationCounts>>();
     threadNotifications.forEach((item) => {
       if (spaceRooms.has(item.roomId) || mute.has(item.roomId)) return;
+      // Synapse keeps sending read threads with zero counts.
+      if (!item.unread.notification_count && !item.unread.highlight_count) return;
 
       const tn: Map<string, UnreadNotificationCounts> =
         roomToThreadsNotifications.get(item.roomId) ?? new Map();
