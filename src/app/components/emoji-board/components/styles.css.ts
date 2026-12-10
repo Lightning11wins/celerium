@@ -130,10 +130,10 @@ export const EmojiItem = style([
   DefaultReset,
   FocusOutline,
   {
-    width: toRem(48),
-    height: toRem(48),
-    fontSize: toRem(32),
-    lineHeight: toRem(32),
+    width: toRem(36),
+    height: toRem(36),
+    fontSize: toRem(24),
+    lineHeight: toRem(24),
     borderRadius: config.radii.R400,
     cursor: 'pointer',
 
@@ -154,8 +154,8 @@ export const StickerItem = style([
 export const CustomEmojiImg = style([
   DefaultReset,
   {
-    width: toRem(32),
-    height: toRem(32),
+    width: toRem(24),
+    height: toRem(24),
     objectFit: 'contain',
   },
 ]);
