@@ -69,7 +69,6 @@ import { canEditEvent, getReactionGroups } from '../../../utils/room';
 import { MessageLayout, MessageSpacing } from '../../../state/settings';
 import { useRecentEmoji } from '../../../hooks/useRecentEmoji';
 import * as css from './styles.css';
-import { EventReaders } from '../../../components/event-readers';
 import { TextViewer } from '../../../components/text-viewer';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { EmojiBoard } from '../../../components/emoji-board';
@@ -93,7 +92,7 @@ import { RoomMembersAPI } from '../../../hooks/useRoomMembers';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { usePowerLevelsContext } from '../../../hooks/usePowerLevels';
 import { useCanMessage } from '../hooks/useCanMessage';
-import { MessageReaders } from './MessageReaders';
+import { MessageReaders, TimelineEventReaders } from './MessageReaders';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -224,7 +223,7 @@ export const MessageReadReceiptItem = as<
             }}
           >
             <Modal variant="Surface" size="300">
-              <EventReaders ts={ts} threadId={threadId} requestClose={handleClose} />
+              <TimelineEventReaders ts={ts} threadId={threadId} requestClose={handleClose} />
             </Modal>
           </FocusTrap>
         </OverlayCenter>

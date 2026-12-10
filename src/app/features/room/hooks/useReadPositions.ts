@@ -10,7 +10,7 @@ Please see LICENSE file in root of repository for full details.
 import { useMemo } from 'react';
 import { MessageEventWithoutRoomId } from 'neurone/lib/api/types';
 import { useClient } from '../../../hooks/useClient';
-import { useRoomReceipts } from '../../../hooks/useEventReceipts';
+import { useTimelineReceipts } from './useTimelineReceipts';
 
 type Relations = {
   reactions: Map<string, MessageEventWithoutRoomId[]>;
@@ -19,6 +19,7 @@ type Relations = {
 
 /**
  * Where other users have read up to in `events`: event id to reader ids, most recent first.
+ * Users have read up to at least their own newest message.
  * Each reader lands on the newest event at or before their receipt that `canHoldReaders`
  * accepts. Readers whose receipt is outside `events` are left out.
  */
@@ -31,7 +32,7 @@ export const useReadPositions = (
   threadId?: string
 ): Map<string, string[]> => {
   const ct = useClient();
-  const receipts = useRoomReceipts(roomId, threadId);
+  const receipts = useTimelineReceipts(roomId, events, threadId);
 
   const eventToItem = useMemo(
     () => new Map(events.map((event, item) => [event.event_id, item])),

@@ -18,8 +18,26 @@ import { useClient } from '../../../hooks/useClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { mxcToHttp } from '../../../../client/mxcToHttp';
 import { RoomMembersAPI } from '../../../hooks/useRoomMembers';
+import { useRoom } from '../../../hooks/useRoom';
+import { useTimelineBatch, useTimelineView } from '../hooks/useTimeline';
+import { useTimelineReceipts } from '../hooks/useTimelineReceipts';
 
 const MAX_AVATARS = 3;
+
+type TimelineEventReadersProps = {
+  ts: number;
+  threadId?: string;
+  requestClose: () => void;
+};
+
+/** Users who have read up to the event sent at `ts` in the open timeline. */
+export function TimelineEventReaders({ ts, threadId, requestClose }: TimelineEventReadersProps) {
+  const roomId = useRoom();
+  const { events } = useTimelineBatch(useTimelineView());
+  const receipts = useTimelineReceipts(roomId, events, threadId);
+
+  return <EventReaders receipts={receipts.filter((r) => r.ts >= ts)} requestClose={requestClose} />;
+}
 
 type MessageReadersProps = {
   readerIds: string[];
@@ -51,7 +69,11 @@ export function MessageReaders({ readerIds, ts, threadId, membersAPI }: MessageR
             }}
           >
             <Modal variant="Surface" size="300">
-              <EventReaders ts={ts} threadId={threadId} requestClose={() => setOpen(false)} />
+              <TimelineEventReaders
+                ts={ts}
+                threadId={threadId}
+                requestClose={() => setOpen(false)}
+              />
             </Modal>
           </FocusTrap>
         </OverlayCenter>

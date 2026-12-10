@@ -30,8 +30,3 @@ export const useRoomReceipts = (roomId: string, threadId?: string) => {
     return rs.filter((r) => r.threadId === (threadId ?? ThreadId.Main));
   }, [receiptsResult, threadId]);
 };
-
-export const useEventReceiptsAfterTs = (roomId: string, ts: number, threadId?: string) => {
-  const receipts = useRoomReceipts(roomId, threadId);
-  return useMemo(() => receipts.filter((r) => r.ts > ts), [receipts, ts]);
-};

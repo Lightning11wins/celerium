@@ -34,21 +34,18 @@ import { mxcToHttp } from '../../../client/mxcToHttp';
 import { useRoom } from '../../hooks/useRoom';
 import { Time } from '../message';
 import { useSettings } from '../../state/hooks/settings';
-import { useEventReceiptsAfterTs } from '../../hooks/useEventReceipts';
 
 export type EventReadersProps = {
-  ts: number;
-  threadId?: string;
+  /** Receipts of the users who have read the event; `ts` is when they read it. */
+  receipts: { userId: string; ts: number }[];
   requestClose: () => void;
 };
 export const EventReaders = as<'div', EventReadersProps>(
-  ({ className, ts, threadId, requestClose, ...props }, ref) => {
+  ({ className, receipts, requestClose, ...props }, ref) => {
     const ct = useClient();
     const roomId = useRoom();
     const membersAPI = useRoomMembersAPI();
     const { hour24Clock, dateFormatString } = useSettings();
-
-    const eventReceipt = useEventReceiptsAfterTs(roomId, ts, threadId);
 
     const useAuthentication = useMediaAuthentication();
     const openProfile = useOpenUserRoomProfile();
@@ -72,7 +69,7 @@ export const EventReaders = as<'div', EventReadersProps>(
         <Box grow="Yes">
           <Scroll visibility="Hover" hideTrack size="300">
             <Box className={css.Content} direction="Column">
-              {Array.from(eventReceipt)
+              {Array.from(receipts)
                 .sort((a, b) => b.ts - a.ts)
                 ?.map((receipt) => {
                   const { userId, ts: timestamp } = receipt;
